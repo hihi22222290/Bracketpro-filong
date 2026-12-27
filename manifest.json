@@ -1,0 +1,15 @@
+{
+  "name": "Hào Kiệt Neon - BracketPro Esports",
+  "short_name": "BracketPro",
+  "start_url": "/Bracketpro-filong/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/686/686589.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
