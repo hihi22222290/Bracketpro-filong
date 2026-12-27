@@ -2226,7 +2226,8 @@ header div:has(> .font-chakra)>span.font-chakra{padding:0 2px 0 .22em}
                     </div>
                     <button type="button" onclick="openRosterBulkModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-bold transition">⚡ Điền nhanh</button>
                     <button type="button" onclick="openSlicerModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">✂️ Ghép ảnh lưới</button>
-                    <button type="button" onclick="toggleTitleMover()" class="shrink-0 px-3 py-1.5 rounded-xl bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold">✥ Di chuyển tiêu đề</button>
+                    <button type="button" onclick="fillAllSprites()" class="shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-xs font-bold">🔁 Chia ảnh cho tất cả</button>
+<button type="button" onclick="toggleTitleMover()" class="shrink-0 px-3 py-1.5 rounded-xl bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold">✥ Di chuyển tiêu đề</button>
 <button type="button" onclick="openTitleModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold transition">✨ Tiêu đề</button>
                     <button type="button" onclick="openBgModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold transition">🎨 Nền</button>
                     <button type="button" onclick="openLayoutModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold transition">📐 Bố cục</button>
@@ -2599,6 +2600,8 @@ header div:has(> .font-chakra)>span.font-chakra{padding:0 2px 0 .22em}
                 <button type="button" onclick="closeSlicerModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
+                <p class="text-xs text-slate-300 font-bold">Ảnh lưới 1–4 (ô 2, 3, 4 không bắt buộc)</p>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><button type="button" onclick="pickSheet(0)" id="sheetTab0" style="padding:9px 2px;border-radius:10px;border:1px solid #334155;font-weight:800;font-size:12px"></button><button type="button" onclick="pickSheet(1)" id="sheetTab1" style="padding:9px 2px;border-radius:10px;border:1px solid #334155;font-weight:800;font-size:12px"></button><button type="button" onclick="pickSheet(2)" id="sheetTab2" style="padding:9px 2px;border-radius:10px;border:1px solid #334155;font-weight:800;font-size:12px"></button><button type="button" onclick="pickSheet(3)" id="sheetTab3" style="padding:9px 2px;border-radius:10px;border:1px solid #334155;font-weight:800;font-size:12px"></button></div>
                 <input id="slicerFileInput" type="file" accept="image/*" onchange="handleSlicerFileUpload(event)" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-emerald-500 file:text-slate-950 cursor-pointer">
 
                 <div class="grid grid-cols-2 gap-3">
@@ -3123,7 +3126,7 @@ function closeExportPreviewModal() {
                     card.innerHTML = `
                         <button type="button" onclick="event.stopPropagation();openHeroEditModal(${idx})" title="Chỉnh sửa Hào Kiệt" class="opacity-0 group-hover:opacity-100 transition absolute -top-1 -right-1 z-30 w-6 h-6 rounded-full bg-slate-900/95 border border-cyan-400/70 text-cyan-300 text-[10px] font-black flex items-center justify-center shadow">✏️</button>
                         ${showQuotes ? `<div class="quote-bubble-arrow relative mb-2 px-2 py-1 rounded-xl bg-slate-950/90 text-[10px] font-bold text-center max-w-[116px]" style="border: 1.5px solid ${c}; --bubble-border: ${c};">${escapeHtml(h.defeated ? h.defeatedQuote : h.quote)}</div>` : ''}
-                        <div class="roster-sprite-box mb-1.5 flex items-center justify-center overflow-hidden rounded-2xl ${h.defeated ? 'defeated-img' : ''}" style="width:${rosterSpriteSize}px;height:${rosterSpriteSize}px;box-shadow:0 0 16px ${c}55;border:1.5px solid ${c}88;background:rgba(15,23,42,0.75);">${activeCustomSprites[idx] ? `<img src="${activeCustomSprites[idx]}" class="w-full h-full object-cover">` : getDefaultHeroSvg(c)}</div>
+                        <div class="roster-sprite-box mb-1.5 flex items-center justify-center overflow-hidden rounded-2xl ${h.defeated ? 'defeated-img' : ''}" style="width:${rosterSpriteSize}px;height:${rosterSpriteSize}px;box-shadow:0 0 20px ${c};border:2px solid ${c};background:${activeCustomSprites[idx] ? `radial-gradient(circle, #ffffff 20%, ${c} 100%)` : 'rgba(15,23,42,0.75)'};">${activeCustomSprites[idx] ? `<img src="${activeCustomSprites[idx]}" class="w-full h-full object-cover">` : getDefaultHeroSvg(c)}</div>
                         <div class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate max-w-[112px]" style="background: rgba(2,6,23,0.92); border: 1.5px solid ${c}; color: ${c};">${escapeHtml(h.name)}</div>
                     `;
                     rowEl.appendChild(card);
@@ -3292,22 +3295,34 @@ function closeExportPreviewModal() {
             renderRosterTitle();
             saveProgress(false);
         }
-        function saveProgress(manual = false) {
+        let spritesReady = false;
+        function spriteStore(mode, run) {
+            return new Promise((resolve, reject) => {
+                const open = indexedDB.open('hao_kiet_neon', 1);
+                open.onupgradeneeded = () => open.result.createObjectStore('sprites');
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const db = open.result, tx = db.transaction('sprites', mode), req = run(tx.objectStore('sprites'));
+                    tx.oncomplete = () => { db.close(); resolve(req.result); };
+                    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+                };
+            });
+        }
+        async function saveProgress(manual = false) {
             try {
-                localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify({
-                    playerCount, heroes, titleConfig, bgConfig, rosterSpriteSize, showQuotes, layoutConfig, activeCustomSprites
-                }));
-                if (manual) showToast('Đã lưu đội hình Trang 1!');
+                if (spritesReady || activeCustomSprites.length) await spriteStore('readwrite', st => st.put(activeCustomSprites, 'roster'));
+                localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify({ playerCount, heroes, titleConfig, bgConfig, rosterSpriteSize, showQuotes, layoutConfig }));
+                if (manual) showToast('Đã lưu đội hình và ảnh!');
             } catch (e) {
-                try {
-                    localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify({
-                        playerCount, heroes, titleConfig, bgConfig, rosterSpriteSize, showQuotes, layoutConfig
-                    }));
-                    if (manual) showToast('Đã lưu đội hình (ảnh cắt quá lớn để lưu bộ nhớ).');
-                } catch (err) {
-                    if (manual) showToast('Không thể lưu đội hình.');
-                }
+                if (manual) showToast('Trình xem này không cho lưu. Hãy mở file bằng trình duyệt khác.');
             }
+        }
+        async function restoreSprites() {
+            try {
+                const saved = await spriteStore('readonly', st => st.get('roster'));
+                if (Array.isArray(saved) && !activeCustomSprites.length) { activeCustomSprites = saved; renderStage(); }
+            } catch (e) {}
+            spritesReady = true;
         }
         function loadProgress() {
             try {
@@ -3636,6 +3651,7 @@ const sx = cx - side / 2, rad = side * 0.18;
 ctx.save();
 if (!h.defeated) { ctx.shadowColor = color; ctx.shadowBlur = 10 * k; }
 ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+if (spriteImgs[i]) { const lit = ctx.createRadialGradient(cx, y + side / 2, side * 0.14, cx, y + side / 2, side * 0.7); lit.addColorStop(0, '#ffffff'); lit.addColorStop(1, color); ctx.fillStyle = lit; }
 roundRect(ctx, sx, y, side, side, rad); ctx.fill(); ctx.stroke();
 ctx.restore();
 ctx.save();
@@ -3790,6 +3806,7 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
             ctx.fillStyle = t.color; ctx.shadowColor = t.neon; ctx.shadowBlur = 22;
             ctx.fillText(t.text, W / 2, 74); ctx.restore();
 
+            const pics = await Promise.all(heroes.map((_, i) => loadImage(activeCustomSprites[i])));
             const numRounds = bracketState.rounds.length, totalCols = numRounds + 1;
             const padX = 72, topY = 148, bottomY = 1010, areaH = bottomY - topY, gapX = 52;
             const colW = (W - padX * 2 - gapX * (totalCols - 1)) / totalCols;
@@ -3816,7 +3833,15 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
                         const ry = y + (slot === 1 ? 0 : rowH) + rowH / 2;
                         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Be Vietnam Pro', sans-serif";
                         ctx.fillStyle = info ? info.hero.color : '#64748b';
-                        ctx.fillText(info ? info.hero.name : 'Chờ đối thủ...', x + 16, ry);
+                        const pic = info ? pics[info.idx] : null, ps = Math.min(40, rowH - 6);
+                        if (pic) {
+                            const lit = ctx.createRadialGradient(x + 8 + ps / 2, ry, ps * 0.14, x + 8 + ps / 2, ry, ps * 0.7);
+                            lit.addColorStop(0, '#ffffff'); lit.addColorStop(1, info.hero.color);
+                            ctx.fillStyle = lit; ctx.fillRect(x + 8, ry - ps / 2, ps, ps);
+                            ctx.drawImage(pic, x + 8, ry - ps / 2, ps, ps);
+                            ctx.fillStyle = info.hero.color;
+                        }
+                        ctx.fillText(info ? info.hero.name : 'Chờ đối thủ...', x + (pic ? ps + 18 : 16), ry);
                         if (match.winner === slot) { ctx.textAlign = 'right'; ctx.fillStyle = '#fbbf24'; ctx.fillText('👑', x + colW - 16, ry); }
                     });
                 }
@@ -3880,7 +3905,8 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
                         const info = getHeroById(slot === 1 ? m.team1 : m.team2);
                         const row = document.createElement('div'); row.className = 'team-row px-3 py-2.5 cursor-pointer flex items-center justify-between hover:bg-slate-800/60';
                         row.onclick = () => setBracketWinner(rIdx, mIdx, slot);
-                        row.innerHTML = `<span class="text-xs font-extrabold truncate" style="color:${info ? info.hero.color : '#64748b'}">${info ? escapeHtml(info.hero.name) : 'Chờ đối thủ...'}</span>${m.winner === slot ? '<span class="text-amber-300 text-xs">👑</span>' : ''}`;
+                        const pic = info && activeCustomSprites[info.idx] ? `<img src="${activeCustomSprites[info.idx]}" class="w-7 h-7 mr-2 rounded-lg object-cover shrink-0" style="border:1.5px solid ${info.hero.color};background:radial-gradient(circle,#fff 20%,${info.hero.color} 100%)">` : '';
+                        row.innerHTML = `${pic}<span class="flex-1 text-xs font-extrabold truncate" style="color:${info ? info.hero.color : '#64748b'}">${info ? escapeHtml(info.hero.name) : 'Chờ đối thủ...'}</span>${m.winner === slot ? '<span class="text-amber-300 text-xs">👑</span>' : ''}`;
                         card.appendChild(row);
                     });
                     w.appendChild(card); col.appendChild(w);
@@ -3920,9 +3946,10 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
             if (!Array.isArray(m[k]) || m[k].length !== 5) m[k] = createDefault5v5Lineup();
             return m[k];
         }
-        function save5v5State(manual = false) {
-            try { localStorage.setItem(FIVE_STORAGE_KEY, JSON.stringify(fiveState)); if (manual) showToast('Đã lưu Trang 3!'); }
-            catch (e) { if (manual) showToast('Không thể lưu (ảnh quá lớn).'); }
+        async function save5v5State(manual = false) {
+            if (!spritesReady) return;
+            try { await spriteStore('readwrite', st => st.put(fiveState, 'five')); if (manual) showToast('Đã lưu Trang 3!'); }
+            catch (e) { if (manual) showToast('Trình xem này không cho lưu.'); }
         }
         function load5v5State() {
             try {
@@ -4142,9 +4169,10 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
             if (!Array.isArray(m[k]) || m[k].length !== 5) m[k] = createDefault5v5Lineup();
             return m[k];
         }
-        function saveDEState(manual = false) {
-            try { localStorage.setItem(DE_STORAGE_KEY, JSON.stringify(deState)); if (manual) showToast('Đã lưu Trang 4!'); }
-            catch (e) { if (manual) showToast('Không thể lưu (ảnh quá nặng).'); }
+        async function saveDEState(manual = false) {
+            if (!spritesReady) return;
+            try { await spriteStore('readwrite', st => st.put(deState, 'de')); if (manual) showToast('Đã lưu Trang 4!'); }
+            catch (e) { if (manual) showToast('Trình xem này không cho lưu.'); }
         }
         function loadDEState() {
             try {
@@ -4499,6 +4527,7 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
         window.onload = function () {
             if (!loadProgress()) setPlayerCount(16, false);
             else setPlayerCount(playerCount, true);
+            restoreAll();
             const btnQ = document.getElementById('btnToggleQuotes');
             if (btnQ) btnQ.textContent = showQuotes ? '💬 Ẩn câu nói' : '💬 Hiện câu nói';
             applyBgLayer();
@@ -4616,17 +4645,84 @@ triggerCanvasDownload(canvas, 'doi-hinh-hao-kiet-16x9.png', 'Xem trước Đội
     canvas.classList.remove('hidden'); hint.classList.add('hidden');
   };
   window.applySlicerToRoster = function () {
-    if (!slicerSourceImg) { showToast('Hãy tải lên một ảnh lưới trước!'); return; }
-    activeCustomSprites = tiles().list.map(t => t.toDataURL('image/png'));
-    renderStage(); saveProgress(false); closeSlicerModal();
-    showToast('Đã cắt ' + activeCustomSprites.length + ' ô vuông vào đội hình!');
+    keepSheet();
+    const current = activeSheet, out = [];
+    for (let i = 0; i < 4; i++) {
+      if (!sheets[i] || !sheets[i].source) continue;
+      showSheet(i);
+      tiles().list.forEach(t => out.push(t.toDataURL('image/png')));
+    }
+    showSheet(current);
+    if (!out.length) { showToast('Hãy tải lên một ảnh lưới trước!'); return; }
+    activeCustomSprites = out;
+    renderStage(); renderBracket(); saveProgress(false); closeSlicerModal();
+    showToast('Đã cắt ' + out.length + ' ảnh vào đội hình!');
   };
+  const sheets = [null, null, null, null];
+  let activeSheet = 0;
+  function keepSheet() {
+    sheets[activeSheet] = { original: slicerOriginalImg, source: slicerSourceImg, mode: activeSlicerBgMode, x: slicerOffsetX, y: slicerOffsetY, scale: slicerPreviewScale,
+      cols: document.getElementById('slicerColsInput').value, rows: document.getElementById('slicerRowsInput').value };
+  }
+  function showSheet(i) {
+    const d = sheets[i] || { original: null, source: null, mode: null, x: 0, y: 0, scale: 1, cols: 4, rows: 4 };
+    activeSheet = i;
+    slicerOriginalImg = d.original; slicerSourceImg = d.source; activeSlicerBgMode = d.mode;
+    slicerOffsetX = d.x; slicerOffsetY = d.y; slicerPreviewScale = d.scale;
+    document.getElementById('slicerColsInput').value = d.cols; document.getElementById('slicerRowsInput').value = d.rows;
+  }
+  function paintTabs() {
+    for (let i = 0; i < 4; i++) {
+      const b = document.getElementById('sheetTab' + i), loaded = i === activeSheet ? slicerSourceImg : sheets[i] && sheets[i].source;
+      b.textContent = (loaded ? '✓ ' : '') + 'Lưới ' + (i + 1);
+      b.style.background = i === activeSheet ? '#34d399' : '#020617';
+      b.style.color = i === activeSheet ? '#020617' : '#e2e8f0';
+    }
+  }
+  window.pickSheet = function (i) {
+    keepSheet(); showSheet(i);
+    document.getElementById('slicerFileInput').value = '';
+    openSlicerModal();
+  };
+  const draw = window.renderSlicerPreview;
+  window.renderSlicerPreview = function () { draw(); paintTabs(); };
+  const clear = window.clearCustomSprites;
+  window.clearCustomSprites = function () { sheets.fill(null); clear(); renderBracket(); };
+  window.fillAllSprites = function () {
+    const cut = [...new Set(activeCustomSprites.filter(Boolean))];
+    if (!cut.length) { showToast('Chưa có ảnh đã cắt. Hãy bấm "Ghép ảnh lưới" trước.'); return; }
+    activeCustomSprites = heroes.map((_, i) => cut[i % cut.length]);
+    renderStage(); renderBracket(); saveProgress(false);
+    showToast('Đã chia ' + cut.length + ' ảnh cho ' + heroes.length + ' người!');
+  };
+  paintTabs();
 })();
 </script>
 <div id="titleMover" style="display:none;position:fixed;right:10px;bottom:10px;z-index:70;grid-template-columns:repeat(3,auto);gap:6px;padding:10px;border-radius:16px;background:#0f172aee;border:1px solid #a21caf"><button type="button" onclick="moveTitle(0,0,-5)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">Chữ phụ −</button><button type="button" onclick="moveTitle(0,-10,0)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">▲</button><button type="button" onclick="moveTitle(0,0,5)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">Chữ phụ +</button><button type="button" onclick="moveTitle(-20,0,0)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">◀</button><button type="button" onclick="moveTitle(0,0,null)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">Đặt lại</button><button type="button" onclick="moveTitle(20,0,0)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">▶</button><span></span><button type="button" onclick="moveTitle(0,10,0)" style="padding:10px;border-radius:10px;background:#1e293b;color:#fff;font:700 13px sans-serif">▼</button><button type="button" onclick="toggleTitleMover()" style="padding:10px;border-radius:10px;background:#a21caf;color:#fff;font:700 13px sans-serif">Xong</button></div>
 <script>
 function toggleTitleMover(){const m=document.getElementById('titleMover');m.style.display=m.style.display==='none'?'grid':'none';}
 function moveTitle(x,y,g){const t=titleConfig;if(g===null){t.dx=t.dy=t.gap=0}else{t.dx=(t.dx||0)+x;t.dy=(t.dy||0)+y;t.gap=(t.gap||0)+g}renderRosterTitle();saveProgress(false);}
+</script>
+<script>
+async function saveBracket() {
+  if (!spritesReady) return;
+  try { await spriteStore('readwrite', st => st.put(bracketState, 'bracket')); } catch (e) {}
+}
+for (const [name, save] of [['renderBracket', saveBracket], ['renderBracketTitle', saveBracket], ['render5v5Bracket', () => save5v5State()], ['renderDEBracket', () => saveDEState()]]) {
+  const draw = window[name];
+  window[name] = function (...args) { const out = draw.apply(this, args); save(); return out; };
+}
+async function restoreAll() {
+  const read = async key => { try { return await spriteStore('readonly', st => st.get(key)); } catch (e) { return null; } };
+  const [b, five, de] = [await read('bracket'), await read('five'), await read('de')];
+  await restoreSprites();
+  spritesReady = false;
+  if (b && b.rounds && b.rounds.length && b.rounds[0].every(m => [m.team1, m.team2].every(id => id === 'BYE' || heroes.some(h => h.id === id)))) bracketState = b;
+  if (five) { fiveState = five; update5v5CountButtons(); update5v5LogoToggleUI(); render5v5Title(); apply5v5BgLayer(); }
+  if (de) { deState = de; updateDECountButtons(); updateDELogoToggleUI(); renderDETitle(); applyDEBgLayer(); }
+  renderBracket(); render5v5Bracket(); renderDEBracket();
+  spritesReady = true;
+}
 </script>
 </body>
 </html>
