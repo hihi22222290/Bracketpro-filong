@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hào Kiệt Neon × BracketPro Esports</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Bungee&family=Chakra+Petch:wght@500;600;700&family=Charm:wght@700&family=Cinzel:wght@600;700;900&family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800;900&family=Kanit:wght@500;700;800&family=Lobster&family=Montserrat:wght@600;700;900&family=Oswald:wght@500;700&family=Pacifico&family=Playfair+Display:wght@700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .stage-grid-overlay {
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+        .hero-card { transition: transform 0.2s ease, opacity 0.2s ease; }
+        .hero-card:hover { transform: translateY(-3px) scale(1.04); z-index: 20; }
+        .defeated-img { filter: grayscale(100%) brightness(0.45) contrast(1.1); opacity: 0.72; }
+        .quote-bubble-arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--bubble-border, #38bdf8);
+        }
+        .quick-skull-btn {
+            opacity: 0;
+            transform: scale(0.75);
+            transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+        }
+        .hero-card:hover .quick-skull-btn,
+        .hero-card.is-selected .quick-skull-btn,
+        .quick-skull-btn.is-defeated { opacity: 1; transform: scale(1); }
+
+        /* Bracket Styles */
+        .bracket-wrapper {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            transition: transform 0.2s ease-out;
+            transform-origin: top left;
+        }
+        .match-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1.5px solid rgba(100, 116, 139, 0.55);
+            box-shadow: 0 8px 24px rgba(2, 6, 23, 0.65);
+        }
+        .card-regular {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.88) 100%);
+            border-color: rgba(59, 130, 246, 0.45);
+        }
+        .card-quarter {
+            background: linear-gradient(180deg, rgba(8, 47, 73, 0.9) 0%, rgba(15, 23, 42, 0.92) 100%);
+            border-color: rgba(34, 211, 238, 0.65);
+        }
+        .card-semi {
+            background: linear-gradient(180deg, rgba(59, 7, 100, 0.86) 0%, rgba(15, 23, 42, 0.93) 100%);
+            border-color: rgba(192, 132, 252, 0.72);
+        }
+        .card-final {
+            background: linear-gradient(180deg, rgba(120, 53, 15, 0.82) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 2px solid rgba(251, 191, 36, 0.88);
+        }
+        .card-champion-active {
+            background: linear-gradient(145deg, rgba(120, 53, 15, 0.92) 0%, rgba(15, 23, 42, 0.96) 65%);
+            border: 2px solid rgba(251, 191, 36, 0.95);
+            outline: 2px solid rgba(253, 224, 71, 0.35);
+            outline-offset: 4px;
+            box-shadow: 0 0 36px rgba(251, 191, 36, 0.45);
+        }
+        .team-row { background: rgba(2, 6, 23, 0.45); }
+        .team-row.team-loser { background: rgba(15, 23, 42, 0.62); opacity: 0.75; }
+        .round-column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            min-width: 268px;
+            position: relative;
+        }
+        .round-column.round-final { min-width: 300px; }
+        .match-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex: 1;
+            padding: 14px 0;
+        }
+        .round-column:not(:last-child) .match-card::after {
+            content: '';
+            position: absolute;
+            right: -24px;
+            top: 50%;
+            width: 24px;
+            height: 2px;
+            background-color: rgba(100, 116, 139, 0.55);
+            z-index: 1;
+        }
+        .round-column:not(:last-child) .match-card.has-winner::after {
+            background-color: #38bdf8;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+        }
+        .round-column:not(:first-child) .match-card::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 50%;
+            width: 24px;
+            height: 2px;
+            background-color: rgba(100, 116, 139, 0.55);
+            z-index: 1;
+        }
+        .round-column:not(:last-child):not(.round-final) .match-wrapper:nth-child(odd)::after {
+            content: '';
+            position: absolute;
+            right: 0; top: 50%; height: 50%; width: 2px;
+            background-color: rgba(100, 116, 139, 0.55);
+        }
+        .round-column:not(:last-child):not(.round-final) .match-wrapper:nth-child(even)::after {
+            content: '';
+            position: absolute;
+            right: 0; bottom: 50%; height: 50%; width: 2px;
+            background-color: rgba(100, 116, 139, 0.55);
+        }
+        .round-column.round-final .match-wrapper::after,
+        .round-column.round-final .match-card::after { display: none !important; }
+
+        /* Tag name + ảnh to gọn không lộ vết cắt */
+        .bracket-name-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            background: rgba(2, 6, 23, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            max-width: 145px;
+        }
+        .bracket-avatar-frame {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            flex-shrink: 0;
+            background: rgba(2, 6, 23, 0.95);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+        }
+        .bracket-avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            transform: scale(1.12);
+            display: block;
+        }
+        /* Hiệu ứng chém đôi người thua trong nhánh */
+        .loser-slash-row {
+            position: relative;
+        }
+        .loser-slash-row .loser-victim-media {
+            filter: grayscale(100%) brightness(0.45) contrast(1.15);
+            opacity: 0.72;
+        }
+        .loser-slash-line {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 select-none">
+
+    <!-- Thanh điều hướng hợp nhất 2 trang -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2.5">
+        <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center shadow-lg font-black text-slate-950 text-sm">
+                    HK
+                </div>
+                <div class="hidden sm:block leading-tight">
+                    <div class="font-extrabold text-sm bg-gradient-to-r from-cyan-300 to-fuchsia-300 bg-clip-text text-transparent">Hào Kiệt × BracketPro</div>
+                    <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest">Đồng bộ nhân vật &amp; sơ đồ</div>
+                </div>
+
+                <!-- Chuyển trang -->
+                <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 ml-1">
+                    <button id="tabRoster" onclick="switchView('roster')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 bg-cyan-400 text-slate-950 shadow">
+                        <span>👥</span> 1. Đội hình
+                    </button>
+                    <button id="tabBracket" onclick="switchView('bracket')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 text-slate-400 hover:text-white">
+                        <span>🏆</span> 2. Sơ đồ thi đấu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Nút chức năng nhanh cho trang Đội Hình -->
+            <div id="rosterHeaderTools" class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center bg-slate-950 rounded-xl p-1 border border-slate-800">
+                    <button onclick="setPlayerCount(8)" id="btnCount8" class="px-2 py-1 rounded-lg text-xs font-bold transition">8</button>
+                    <button onclick="setPlayerCount(16)" id="btnCount16" class="px-2 py-1 rounded-lg text-xs font-bold transition">16</button>
+                    <button onclick="setPlayerCount(32)" id="btnCount32" class="px-2 py-1 rounded-lg text-xs font-bold transition">32</button>
+                    <button onclick="setPlayerCount(64)" id="btnCount64" class="px-2 py-1 rounded-lg text-xs font-bold transition">64</button>
+                </div>
+                <button onclick="openSlicerModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">✂️ Ghép ảnh lưới</button>
+                <button onclick="openTitleModal()" class="px-2.5 py-1.5 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold transition">✨ Tiêu đề</button>
+                <button onclick="openBgModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold transition">🎨 Nền</button>
+                <button onclick="toggleListDrawer()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">☰ Danh sách</button>
+                <button onclick="syncRosterToBracket(true)" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 text-xs font-extrabold shadow-lg transition">
+                    Xếp Bracket ngay →
+                </button>
+            </div>
+
+            <!-- Nút chức năng nhanh cho trang Sơ Đồ -->
+            <div id="bracketHeaderTools" class="hidden flex-wrap items-center gap-1.5">
+                <!-- Cụm Zoom cho trang 2 -->
+                <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5">
+                    <button type="button" onclick="adjustBracketZoom(-0.1)" title="Thu nhỏ sơ đồ" class="px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-200 text-xs font-bold">−</button>
+                    <span id="bracketZoomLabel" class="px-2 text-[11px] font-bold text-cyan-300 min-w-[42px] text-center">100%</span>
+                    <button type="button" onclick="adjustBracketZoom(0.1)" title="Phóng to sơ đồ" class="px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-200 text-xs font-bold">+</button>
+                    <button type="button" onclick="fitBracketOverview()" title="Vừa khung nhìn" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-[11px] font-bold">Vừa khung</button>
+                    <button type="button" onclick="resetBracketZoom()" title="Đặt lại 100%" class="px-1.5 py-1 rounded-lg hover:bg-slate-800 text-slate-400 text-[11px] font-bold">100%</button>
+                </div>
+                <button onclick="syncRosterToBracket(false)" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-bold transition">↻ Đồng bộ từ Đội hình</button>
+                <button onclick="shuffleAndRebuildBracket()" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold transition">🔀 Xáo trộn &amp; Xếp lại</button>
+                <button onclick="bracketResetResults()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">⟲ Đặt lại tỉ số</button>
+                <button onclick="exportBracketImage16x9()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold shadow-lg transition">⬇ Tải ảnh 16:9</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================== TRANG 1: ĐỘI HÌNH HÀO KIỆT ===================== -->
+    <main id="rosterView" class="flex-1 p-2 sm:p-4 flex flex-col items-center justify-center overflow-hidden">
+        <!-- Thanh phụ thu phóng & tải ảnh đội hình -->
+        <div class="w-full max-w-[1680px] flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+            <div class="flex items-center gap-1.5 bg-slate-900 rounded-xl px-2 py-1 border border-slate-800">
+                <button onclick="adjustZoom(-0.1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">−</button>
+                <span id="zoomLabel" class="text-[11px] font-bold text-cyan-300 min-w-[38px] text-center">100%</span>
+                <button onclick="adjustZoom(0.1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">+</button>
+                <button onclick="fitOverview()" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-[11px] font-bold ml-0.5">Toàn cảnh</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="toggleQuotes()" id="btnToggleQuotes" class="px-2.5 py-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-bold">💬 Ẩn câu nói</button>
+                <button onclick="openLayoutModal()" class="px-2.5 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold">📐 Bố cục</button>
+                <button onclick="saveProgress(true)" class="px-2.5 py-1 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 text-xs font-bold">💾 Lưu</button>
+                <button onclick="downloadImage()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold">⬇ Ảnh đội hình</button>
+            </div>
+        </div>
+
+        <div id="stageContainer" class="relative w-full max-w-[1680px] h-[74vh] min-h-[460px] rounded-3xl border border-slate-800 shadow-2xl overflow-hidden bg-slate-950">
+            <div id="stageBgLayer" class="absolute inset-0 bg-cover bg-center transition-all duration-300"></div>
+            <div class="absolute inset-0 stage-grid-overlay pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/60 pointer-events-none"></div>
+
+            <div id="stageScrollArea" class="relative z-10 w-full h-full overflow-auto p-4">
+                <div id="stageZoomWrapper" class="relative mx-auto">
+                    <div id="stageInner" class="origin-top-left transition-transform duration-150 flex flex-col items-center w-fit px-6 pb-8">
+                        <div id="stageTitleWrapper" class="text-center mb-6 pt-2 px-4 transition-transform duration-150">
+                            <h1 id="stageMainTitle" class="font-black tracking-wide text-white drop-shadow-[0_0_24px_rgba(34,211,238,0.65)]" style="font-size: 46px; font-family: 'Be Vietnam Pro', sans-serif;">
+                                HỘI TỤ ANH HÀO
+                            </h1>
+                            <p id="stageSubTitle" class="text-cyan-300/90 font-bold tracking-[0.25em] uppercase mt-1" style="font-size: 13px;">
+                                ĐỘI HÌNH 16 HÀO KIỆT
+                            </p>
+                        </div>
+                        <div id="heroesGrid" class="flex flex-col items-center gap-6 px-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================== TRANG 2: SƠ ĐỒ THI ĐẤU (BRACKET) ===================== -->
+    <main id="bracketView" class="hidden flex-1 flex-col relative overflow-hidden">
+        <div class="absolute inset-0 -z-20 bg-cover bg-center" id="bracketBgLayer"></div>
+        <div class="absolute inset-0 -z-10 bg-slate-950/75"></div>
+
+        <div class="px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Loại trực tiếp</span>
+                    <span id="bracketMetaTeams" class="text-xs text-slate-300 font-semibold">16 hào kiệt</span>
+                </div>
+                <h2 id="bracketDisplayTitle" class="text-2xl sm:text-3xl font-black text-white tracking-tight">HỘI TỤ ANH HÀO</h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="flex items-center bg-slate-900/90 border border-slate-700 rounded-xl p-1">
+                    <button type="button" onclick="adjustBracketZoom(-0.1)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+                    <span id="bracketZoomLabelBar" class="px-2 text-xs font-bold text-cyan-300 min-w-[44px] text-center">100%</span>
+                    <button type="button" onclick="adjustBracketZoom(0.1)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+                    <button type="button" onclick="fitBracketOverview()" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold ml-0.5">Vừa khung</button>
+                    <button type="button" onclick="resetBracketZoom()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 border-l border-slate-800 ml-1"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 sm:px-6 lg:px-8 mb-2">
+            <div class="inline-flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 border border-slate-700/70 px-3 py-1.5 rounded-lg">
+                <span>💡 <b>Nhấn vào tên hoặc nhân vật</b> để chọn đội thắng vào vòng trong, hoặc nhập tỉ số. Ảnh nhân vật tự động đồng bộ từ Trang 1!</span>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-auto px-4 sm:px-6 lg:px-8 pb-16 pt-2">
+            <div id="bracketZoomWrapper" class="relative w-fit">
+                <div id="bracketRoot" class="bracket-wrapper gap-12 min-w-max pb-8"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Ngăn kéo Danh sách Hào Kiệt (Trang 1) -->
+    <div id="listDrawer" class="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-xl border-t border-slate-700 shadow-2xl transform translate-y-full transition-transform duration-300 flex flex-col max-h-[44vh]">
+        <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm text-cyan-300">Danh sách Hào Kiệt</span>
+                <span id="drawerCountBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-[11px] font-bold text-slate-300">16</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="setAllDefeated(false)" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-bold">Hồi sinh tất cả</button>
+                <button onclick="toggleListDrawer()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+        </div>
+        <div class="px-3 py-2 border-b border-slate-800/80 bg-slate-950/60 flex flex-wrap items-center gap-2">
+            <textarea id="bulkHeroNamesInput" rows="1" placeholder="Dán nhiều tên cùng lúc (mỗi dòng 1 tên hoặc cách nhau bởi dấu phẩy)..."
+                      class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none resize-none"></textarea>
+            <button type="button" onclick="applyBulkHeroNames()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold shrink-0">⚡ Điền tất cả tên</button>
+        </div>
+        <div id="drawerHeroList" class="p-3 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2"></div>
+    </div>
+
+    <!-- Modal: Chỉnh sửa Hào Kiệt -->
+    <div id="heroEditModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 id="editModalHeading" class="font-extrabold text-base text-white">Chỉnh sửa Hào Kiệt</h3>
+                <button onclick="closeHeroEditModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Tên nhân vật</label>
+                    <input id="editHeroName" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cyan-300 mb-1">Câu nói mở đầu</label>
+                    <input id="editHeroQuote" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-rose-300 mb-1">Câu nói khi bại trận</label>
+                    <input id="editHeroDefeatedQuote" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-rose-400 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Màu Neon</label>
+                        <input id="editHeroColor" type="color" class="w-full h-10 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer p-1">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Hiệu ứng bại trận</label>
+                        <select id="editHeroEffect" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                            <option value="slash">Vết chém kiếm neon</option>
+                            <option value="crack">Nứt vỡ băng giá</option>
+                            <option value="fade">Tan biến mờ ảo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                    <div>
+                        <div class="text-xs font-bold text-slate-300">Trạng thái chiến đấu</div>
+                        <div id="editDefeatedStatusText" class="text-[11px] font-bold text-emerald-400">Đang còn sống</div>
+                    </div>
+                    <input id="editHeroDefeated" type="checkbox" class="hidden">
+                    <button type="button" id="btnEditDefeatedSkull" onclick="toggleEditModalDefeated()"
+                            class="px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition bg-slate-800 border-slate-600 text-slate-200">
+                        <span class="text-base leading-none">💀</span>
+                        <span id="btnEditDefeatedSkullLabel">Bại trận</span>
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Đổi ảnh riêng cho nhân vật này</label>
+                    <input id="editHeroImage" type="file" accept="image/*" onchange="handleSingleHeroImageUpload(event)"
+                           class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-700 file:text-white">
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <button onclick="saveHeroEdit()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-extrabold text-sm">Lưu thay đổi</button>
+                    <button onclick="closeHeroEditModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Hủy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ghép ảnh lưới -->
+    <div id="slicerModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-emerald-300">✂️ Ghép ảnh lưới &amp; Gắn ảnh nhân vật</h3>
+                <button onclick="closeSlicerModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-300">Độ nhạy tách nền trắng: <span id="sliceThresholdVal" class="text-cyan-300">235</span></span>
+                        <input id="sliceThreshold" type="range" min="150" max="252" value="235" oninput="document.getElementById('sliceThresholdVal').textContent=this.value" class="w-48 accent-cyan-400">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80">
+                        <div>
+                            <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1"><span>Cắt gọt viền ô</span><span id="sliceTrimVal" class="text-amber-300">0%</span></label>
+                            <input id="sliceTrimPercent" type="range" min="0" max="22" value="0" oninput="document.getElementById('sliceTrimVal').textContent=this.value+'%'" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1"><span>Dịch ngang</span><span id="sliceOffsetXVal" class="text-amber-300">0%</span></label>
+                            <input id="sliceOffsetX" type="range" min="-20" max="20" value="0" oninput="document.getElementById('sliceOffsetXVal').textContent=this.value+'%'" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1"><span>Dịch dọc</span><span id="sliceOffsetYVal" class="text-amber-300">0%</span></label>
+                            <input id="sliceOffsetY" type="range" min="-20" max="20" value="0" oninput="document.getElementById('sliceOffsetYVal').textContent=this.value+'%'" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-extrabold text-emerald-300">✨ Ghép 4 ảnh lưới 4×4 → 64 người</div>
+                        <button type="button" onclick="processFourGridImages()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">✂️ Cắt &amp; Gộp 4 ảnh</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <label class="cursor-pointer p-2 rounded-xl border border-dashed border-slate-700 hover:border-emerald-400 bg-slate-900 flex flex-col items-center gap-1.5">
+                            <span class="text-[10px] font-bold text-emerald-300">Ảnh 1 (#1–#16)</span>
+                            <div id="fourGridPreview0" class="w-full h-14 rounded-lg bg-slate-950 flex items-center justify-center text-[10px] text-slate-500 overflow-hidden">Chọn ảnh</div>
+                            <input type="file" accept="image/*" class="hidden" onchange="fourGridFiles[0]=this.files[0]||null; updateFourGridPreview(0, fourGridFiles[0]);">
+                        </label>
+                        <label class="cursor-pointer p-2 rounded-xl border border-dashed border-slate-700 hover:border-emerald-400 bg-slate-900 flex flex-col items-center gap-1.5">
+                            <span class="text-[10px] font-bold text-emerald-300">Ảnh 2 (#17–#32)</span>
+                            <div id="fourGridPreview1" class="w-full h-14 rounded-lg bg-slate-950 flex items-center justify-center text-[10px] text-slate-500 overflow-hidden">Chọn ảnh</div>
+                            <input type="file" accept="image/*" class="hidden" onchange="fourGridFiles[1]=this.files[0]||null; updateFourGridPreview(1, fourGridFiles[1]);">
+                        </label>
+                        <label class="cursor-pointer p-2 rounded-xl border border-dashed border-slate-700 hover:border-emerald-400 bg-slate-900 flex flex-col items-center gap-1.5">
+                            <span class="text-[10px] font-bold text-emerald-300">Ảnh 3 (#33–#48)</span>
+                            <div id="fourGridPreview2" class="w-full h-14 rounded-lg bg-slate-950 flex items-center justify-center text-[10px] text-slate-500 overflow-hidden">Chọn ảnh</div>
+                            <input type="file" accept="image/*" class="hidden" onchange="fourGridFiles[2]=this.files[0]||null; updateFourGridPreview(2, fourGridFiles[2]);">
+                        </label>
+                        <label class="cursor-pointer p-2 rounded-xl border border-dashed border-slate-700 hover:border-emerald-400 bg-slate-900 flex flex-col items-center gap-1.5">
+                            <span class="text-[10px] font-bold text-emerald-300">Ảnh 4 (#49–#64)</span>
+                            <div id="fourGridPreview3" class="w-full h-14 rounded-lg bg-slate-950 flex items-center justify-center text-[10px] text-slate-500 overflow-hidden">Chọn ảnh</div>
+                            <input type="file" accept="image/*" class="hidden" onchange="fourGridFiles[3]=this.files[0]||null; updateFourGridPreview(3, fourGridFiles[3]);">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-cyan-300">📐 Cắt từ 1 ảnh lưới tuỳ chỉnh</span>
+                        <div class="flex items-center gap-2 text-xs">
+                            <label class="flex items-center gap-1 text-slate-400">Cột <input id="sliceCols" type="number" min="1" max="16" value="4" class="w-12 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-white text-center"></label>
+                            <label class="flex items-center gap-1 text-slate-400">Hàng <input id="sliceRows" type="number" min="1" max="16" value="4" class="w-12 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-white text-center"></label>
+                        </div>
+                    </div>
+                    <input type="file" accept="image/*" onchange="handleSingleGridUpload(event)"
+                           class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-cyan-500 file:text-slate-950">
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="clearAllCustomSprites()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Khôi phục bóng mặc định</button>
+                    <button type="button" onclick="closeSlicerModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Xong</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Đổi nền -->
+    <div id="bgModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-amber-300">🎨 Đổi nền &amp; Làm mờ</h3>
+                <button onclick="closeBgModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setBgPreset('crimson')" class="p-3 rounded-2xl border border-slate-700 bg-gradient-to-br from-rose-950 to-slate-950 text-xs font-bold text-rose-200">Huyết Nguyệt</button>
+                    <button onclick="setBgPreset('cyber')" class="p-3 rounded-2xl border border-slate-700 bg-gradient-to-br from-cyan-950 to-fuchsia-950 text-xs font-bold text-cyan-200">Cyber Neon</button>
+                    <button onclick="setBgPreset('gold')" class="p-3 rounded-2xl border border-slate-700 bg-gradient-to-br from-amber-950 to-slate-950 text-xs font-bold text-amber-200">Hoàng Kim</button>
+                    <button onclick="setBgPreset('emerald')" class="p-3 rounded-2xl border border-slate-700 bg-gradient-to-br from-emerald-950 to-slate-950 text-xs font-bold text-emerald-200">Lục Bảo</button>
+                </div>
+                <input type="file" accept="image/*" onchange="handleBgImageUpload(event)"
+                       class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950">
+                <div>
+                    <label class="flex justify-between text-xs font-bold text-slate-400 mb-1"><span>Blur nền</span><span id="bgBlurVal" class="text-amber-300">0px</span></label>
+                    <input id="inputBgBlur" type="range" min="0" max="20" value="0" oninput="applyBgBlur(this.value)" class="w-full accent-amber-400">
+                </div>
+                <button onclick="closeBgModal()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Xong</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Bố cục -->
+    <div id="layoutModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-indigo-300">📐 Chỉnh bố cục đội hình</h3>
+                <button onclick="closeLayoutModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyLayoutPreset(playerCount)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">Dài 1 hàng</button>
+                    <button onclick="applyLayoutPreset(Math.ceil(playerCount / 2))" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">2 hàng dài</button>
+                    <button onclick="applyLayoutPreset(Math.ceil(playerCount / 4))" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">4 hàng gọn</button>
+                    <button onclick="applyLayoutPreset(0)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Mặc định</button>
+                </div>
+                <div>
+                    <label class="flex justify-between text-xs font-bold text-slate-400 mb-1"><span>Số người mỗi hàng ngang</span><span id="layoutColsVal" class="text-indigo-300">8</span></label>
+                    <input id="inputLayoutCols" type="range" min="2" max="64" value="8" oninput="updateLayoutSetting()" class="w-full accent-indigo-400">
+                </div>
+                <div>
+                    <label class="flex justify-between text-xs font-bold text-slate-400 mb-1"><span>Khoảng cách ngang</span><span id="layoutGapXVal" class="text-indigo-300">18px</span></label>
+                    <input id="inputLayoutGapX" type="range" min="4" max="60" value="18" oninput="updateLayoutSetting()" class="w-full accent-indigo-400">
+                </div>
+                <div>
+                    <label class="flex justify-between text-xs font-bold text-slate-400 mb-1"><span>Khoảng cách dọc giữa các hàng</span><span id="layoutGapYVal" class="text-indigo-300">26px</span></label>
+                    <input id="inputLayoutGapY" type="range" min="8" max="80" value="26" oninput="updateLayoutSetting()" class="w-full accent-indigo-400">
+                </div>
+                <button onclick="closeLayoutModal()" class="w-full py-2.5 rounded-xl bg-indigo-500 text-white text-xs font-extrabold">Xong</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Sửa tiêu đề & Font chữ (riêng biệt với Bố cục) -->
+    <div id="titleModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-fuchsia-300">✨ Sửa tiêu đề &amp; Font chữ (Từng dòng)</h3>
+                <button onclick="closeTitleModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <!-- Dòng 1: Tiêu đề chính -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">Dòng 1: Tiêu đề chính</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btnMainBold" onclick="toggleTitleStyle('main', 'bold')" class="px-2.5 py-1 rounded-lg border text-xs font-black transition">B</button>
+                            <button type="button" id="btnMainItalic" onclick="toggleTitleStyle('main', 'italic')" class="px-2.5 py-1 rounded-lg border text-xs italic font-bold transition">I</button>
+                        </div>
+                    </div>
+                    <input id="inputMainTitle" type="text" oninput="applyTitleSettings()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-fuchsia-400 focus:outline-none">
+                    <div>
+                        <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                            <span>Cỡ chữ tiêu đề chính</span>
+                            <span id="mainSizeVal" class="text-cyan-300">46px</span>
+                        </label>
+                        <input id="inputMainSize" type="range" min="20" max="110" value="46" oninput="applyTitleSettings()" class="w-full accent-cyan-400">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Phông chữ</label>
+                            <select id="inputMainFont" onchange="applyTitleSettings()" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-fuchsia-400 focus:outline-none">
+                                <option value="Be Vietnam Pro">Be Vietnam Pro</option>
+                                <option value="Montserrat">Montserrat</option>
+                                <option value="Chakra Petch">Chakra Petch</option>
+                                <option value="Bungee">Bungee</option>
+                                <option value="Kanit">Kanit</option>
+                                <option value="Barlow Condensed">Barlow Condensed</option>
+                                <option value="Oswald">Oswald</option>
+                                <option value="Playfair Display">Playfair Display</option>
+                                <option value="Cinzel">Cinzel</option>
+                                <option value="Charm">Charm</option>
+                                <option value="Dancing Script">Dancing Script</option>
+                                <option value="Lobster">Lobster</option>
+                                <option value="Pacifico">Pacifico</option>
+                                <option value="Space Grotesk">Space Grotesk</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Màu chữ</label>
+                            <input id="inputMainColor" type="color" value="#ffffff" oninput="applyTitleSettings()" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Viền neon</label>
+                            <input id="inputMainNeon" type="color" value="#22d3ee" oninput="applyTitleSettings()" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dòng 2: Tiêu đề phụ -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">Dòng 2: Tiêu đề phụ</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btnSubBold" onclick="toggleTitleStyle('sub', 'bold')" class="px-2.5 py-1 rounded-lg border text-xs font-black transition">B</button>
+                            <button type="button" id="btnSubItalic" onclick="toggleTitleStyle('sub', 'italic')" class="px-2.5 py-1 rounded-lg border text-xs italic font-bold transition">I</button>
+                        </div>
+                    </div>
+                    <input id="inputSubTitle" type="text" oninput="applyTitleSettings()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-fuchsia-400 focus:outline-none">
+                    <div>
+                        <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                            <span>Cỡ chữ tiêu đề phụ</span>
+                            <span id="subSizeVal" class="text-fuchsia-300">13px</span>
+                        </label>
+                        <input id="inputSubSize" type="range" min="9" max="48" value="13" oninput="applyTitleSettings()" class="w-full accent-fuchsia-400">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Phông chữ</label>
+                            <select id="inputSubFont" onchange="applyTitleSettings()" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-fuchsia-400 focus:outline-none">
+                                <option value="Be Vietnam Pro">Be Vietnam Pro</option>
+                                <option value="Montserrat">Montserrat</option>
+                                <option value="Chakra Petch">Chakra Petch</option>
+                                <option value="Bungee">Bungee</option>
+                                <option value="Kanit">Kanit</option>
+                                <option value="Barlow Condensed">Barlow Condensed</option>
+                                <option value="Oswald">Oswald</option>
+                                <option value="Playfair Display">Playfair Display</option>
+                                <option value="Cinzel">Cinzel</option>
+                                <option value="Charm">Charm</option>
+                                <option value="Dancing Script">Dancing Script</option>
+                                <option value="Lobster">Lobster</option>
+                                <option value="Pacifico">Pacifico</option>
+                                <option value="Space Grotesk">Space Grotesk</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Màu chữ</label>
+                            <input id="inputSubColor" type="color" value="#67e8f9" oninput="applyTitleSettings()" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Viền neon</label>
+                            <input id="inputSubNeon" type="color" value="#a855f7" oninput="applyTitleSettings()" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vị trí tiêu đề: Trái / Phải / Lên / Xuống -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Vị trí tiêu đề</span>
+                        <button type="button" onclick="resetTitlePosition()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">Căn giữa</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                                <span>Trái / Phải (X)</span>
+                                <span id="titleOffsetXVal" class="text-amber-300">0px</span>
+                            </label>
+                            <input id="inputTitleOffsetX" type="range" min="-300" max="300" value="0" oninput="applyTitleSettings()" class="w-full accent-amber-400">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                                <span>Lên / Xuống (Y)</span>
+                                <span id="titleOffsetYVal" class="text-amber-300">0px</span>
+                            </label>
+                            <input id="inputTitleOffsetY" type="range" min="-160" max="220" value="0" oninput="applyTitleSettings()" class="w-full accent-amber-400">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-center gap-1.5 pt-1">
+                        <button type="button" onclick="nudgeTitlePosition(-20, 0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">← Trái</button>
+                        <button type="button" onclick="nudgeTitlePosition(0, -12)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">↑ Lên</button>
+                        <button type="button" onclick="nudgeTitlePosition(0, 12)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">↓ Xuống</button>
+                        <button type="button" onclick="nudgeTitlePosition(20, 0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Phải →</button>
+                    </div>
+                </div>
+
+                <button onclick="closeTitleModal()" class="w-full py-2.5 rounded-xl bg-fuchsia-500 text-slate-950 text-xs font-extrabold">Xong</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal xem trước & tải ảnh dự phòng (khi trình duyệt chặn tự tải) -->
+    <div id="exportPreviewModal" class="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h3 id="exportPreviewTitle" class="font-extrabold text-sm text-emerald-300 uppercase tracking-wider">Xem trước ảnh PNG</h3>
+                <button type="button" onclick="closeExportPreviewModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="p-4 overflow-auto flex-1 flex flex-col items-center justify-center bg-slate-950">
+                <img id="exportPreviewImg" src="" alt="Preview PNG" class="max-w-full h-auto rounded-xl border border-slate-800 shadow-lg">
+                <p class="mt-3 text-xs text-slate-400 text-center">Nếu trình duyệt không tự tải, bấm <b>Lưu ảnh PNG</b> hoặc chuột phải / nhấn giữ vào ảnh để lưu.</p>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 bg-slate-900">
+                <button type="button" onclick="closeExportPreviewModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Đóng</button>
+                <a id="exportPreviewDownloadLink" download="export.png" href="#" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">⬇ Lưu ảnh PNG</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-slate-900 border border-cyan-500/40 text-cyan-200 text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
+        Thông báo
+    </div>
+
+    <script>
+        const NEON_COLORS = ['#ff3b5c', '#00f5d4', '#38bdf8', '#a3e635', '#fb923c', '#c084fc', '#2dd4bf', '#facc15', '#f472b6', '#60a5fa', '#4ade80', '#e879f9'];
+        const OPENING_QUOTES = ['Sẵn sàng xuất trận!', 'Anh em một lòng', 'Không bao giờ bỏ cuộc', 'Đỉnh cao phong độ', 'Vui là chính!', 'Chơi hết mình!', 'Gánh team thôi', 'Chiến thắng trong tầm tay'];
+        const DEFEATED_QUOTES = ['Tiếc quá!', 'Hẹn gặp lại!', 'Chưa đủ may mắn', 'Tạm dừng cuộc chơi', 'Cố gắng lần sau', 'Rút lui chiến thuật', 'Bại không nản!', 'Chúc mừng đối thủ'];
+        const BG_PRESETS = {
+            crimson: 'radial-gradient(circle at 50% 18%, rgba(190,18,60,0.45), rgba(15,23,42,0.96) 65%)',
+            cyber: 'radial-gradient(circle at 50% 18%, rgba(6,182,212,0.42), rgba(88,28,135,0.45) 40%, rgba(2,6,23,0.98) 75%)',
+            gold: 'radial-gradient(circle at 50% 18%, rgba(217,119,6,0.45), rgba(15,23,42,0.96) 68%)',
+            emerald: 'radial-gradient(circle at 50% 18%, rgba(16,185,129,0.42), rgba(15,23,42,0.96) 68%)'
+        };
+
+        let activeView = 'roster';
+        let playerCount = 16;
+        let heroes = [];
+        let activeCustomSprites = [];
+        let fourGridFiles = [null, null, null, null];
+        let editingHeroIndex = -1;
+        let selectedHeroIndex = -1;
+        let currentZoom = 1;
+        let showQuotes = true;
+        let layoutConfig = { cols: 8, gapX: 18, gapY: 26 };
+        let titleConfig = {
+            main: 'HỘI TỤ ANH HÀO',
+            sub: 'ĐỘI HÌNH 16 HÀO KIỆT',
+            font: 'Be Vietnam Pro',
+            mainFont: 'Be Vietnam Pro',
+            subFont: 'Be Vietnam Pro',
+            mainSize: 46,
+            subSize: 13,
+            mainColor: '#ffffff',
+            subColor: '#67e8f9',
+            mainNeon: '#22d3ee',
+            subNeon: '#a855f7',
+            mainBold: true,
+            mainItalic: false,
+            subBold: true,
+            subItalic: false,
+            scale: 1,
+            offsetX: 0,
+            offsetY: 0
+        };
+        let bgConfig = { preset: 'crimson', imageUrl: null, blur: 0 };
+
+        // State của Bracket (đồng bộ theo hero.id)
+        let bracketState = {
+            rounds: [],
+            champion: null,
+            zoom: 1
+        };
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = String(str ?? '');
+            return div.innerHTML;
+        }
+
+        function getHeroById(heroId) {
+            if (heroId === null || heroId === undefined || heroId === 'BYE') return null;
+            const idx = heroes.findIndex(h => h.id === heroId);
+            if (idx === -1) return null;
+            return { hero: heroes[idx], idx, sprite: activeCustomSprites[idx] || null };
+        }
+
+        function switchView(view) {
+            activeView = view;
+            const rosterView = document.getElementById('rosterView');
+            const bracketView = document.getElementById('bracketView');
+            const tabRoster = document.getElementById('tabRoster');
+            const tabBracket = document.getElementById('tabBracket');
+            const rosterTools = document.getElementById('rosterHeaderTools');
+            const bracketTools = document.getElementById('bracketHeaderTools');
+
+            if (view === 'bracket') {
+                rosterView.classList.add('hidden');
+                bracketView.classList.remove('hidden');
+                bracketView.classList.add('flex');
+                rosterTools.classList.add('hidden');
+                bracketTools.classList.remove('hidden');
+                bracketTools.classList.add('flex');
+
+                tabBracket.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 bg-cyan-400 text-slate-950 shadow';
+                tabRoster.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+
+                if (!bracketState.rounds.length) {
+                    buildBracketFromHeroes(false);
+                }
+                renderBracket();
+            } else {
+                bracketView.classList.add('hidden');
+                bracketView.classList.remove('flex');
+                rosterView.classList.remove('hidden');
+                bracketTools.classList.add('hidden');
+                bracketTools.classList.remove('flex');
+                rosterTools.classList.remove('hidden');
+
+                tabRoster.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 bg-cyan-400 text-slate-950 shadow';
+                tabBracket.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+                renderStage();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function getDefaultCols(count) { return count <= 8 ? 4 : 8; }
+
+        function applyZoom() {
+            const inner = document.getElementById('stageInner');
+            const wrapper = document.getElementById('stageZoomWrapper');
+            const label = document.getElementById('zoomLabel');
+            if (!inner || !wrapper || !label) return;
+            inner.style.transform = `scale(${currentZoom})`;
+            wrapper.style.width = `${Math.ceil(inner.offsetWidth * currentZoom)}px`;
+            wrapper.style.height = `${Math.ceil(inner.offsetHeight * currentZoom)}px`;
+            label.textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+        function adjustZoom(delta) { currentZoom = Math.min(2, Math.max(0.2, +(currentZoom + delta).toFixed(2))); applyZoom(); }
+        function fitOverview() {
+            const c = document.getElementById('stageScrollArea');
+            const inner = document.getElementById('stageInner');
+            if (!c || !inner) return;
+            currentZoom = Math.min(1, Math.max(0.2, Math.min((c.clientWidth - 32) / Math.max(1, inner.offsetWidth), (c.clientHeight - 32) / Math.max(1, inner.offsetHeight))));
+            applyZoom();
+        }
+        function setPlayerCount(count, preserveHeroes = false) {
+            playerCount = count;
+            [8, 16, 32, 64].forEach(c => {
+                const btn = document.getElementById(`btnCount${c}`);
+                if (!btn) return;
+                btn.className = c === count
+                    ? 'px-2 py-1 rounded-lg text-xs font-extrabold bg-cyan-400 text-slate-950 shadow transition'
+                    : 'px-2 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+            });
+
+            if (!preserveHeroes || heroes.length !== count) {
+                const newHeroes = [];
+                for (let i = 0; i < count; i++) {
+                    newHeroes.push(heroes[i] || {
+                        id: i + 1,
+                        name: `Hào Kiệt ${i + 1}`,
+                        quote: OPENING_QUOTES[i % OPENING_QUOTES.length],
+                        defeatedQuote: DEFEATED_QUOTES[i % DEFEATED_QUOTES.length],
+                        color: NEON_COLORS[i % NEON_COLORS.length],
+                        effect: 'slash',
+                        defeated: false
+                    });
+                }
+                heroes = newHeroes;
+            }
+            layoutConfig.cols = getDefaultCols(count);
+            titleConfig.sub = `ĐỘI HÌNH ${count} HÀO KIỆT`;
+            const subEl = document.getElementById('stageSubTitle');
+            if (subEl) subEl.textContent = titleConfig.sub;
+
+            renderStage();
+            renderDrawerList();
+        }
+
+        function getDefaultHeroSvg(color, idx) {
+            const pose = idx % 3;
+            if (pose === 1) {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full" style="filter: drop-shadow(0 0 6px ${color});"><circle cx="50" cy="24" r="11" fill="#0f172a" stroke="${color}" stroke-width="3"/><path d="M30 88 L36 44 C40 37, 60 37, 64 44 L70 88 Z" fill="#0f172a" stroke="${color}" stroke-width="3" stroke-linejoin="round"/><path d="M26 52 L74 36" stroke="${color}" stroke-width="3" stroke-linecap="round"/></svg>`;
+            }
+            if (pose === 2) {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full" style="filter: drop-shadow(0 0 6px ${color});"><path d="M24 28 L50 10 L76 28 Z" fill="#0f172a" stroke="${color}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="50" cy="30" r="9" fill="#0f172a" stroke="${color}" stroke-width="2.8"/><path d="M28 88 L36 44 L64 44 L72 88 Z" fill="#0f172a" stroke="${color}" stroke-width="3" stroke-linejoin="round"/><path d="M68 20 L80 86" stroke="${color}" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full" style="filter: drop-shadow(0 0 6px ${color});"><circle cx="50" cy="26" r="11" fill="#0f172a" stroke="${color}" stroke-width="3"/><path d="M26 88 L32 48 C36 39, 64 39, 68 48 L74 88 Z" fill="#0f172a" stroke="${color}" stroke-width="3" stroke-linejoin="round"/><path d="M36 52 L50 64 L64 52" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+        }
+
+        function getDefeatedOverlaySvg(effect) {
+            if (effect === 'crack') {
+                return `<svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none"><path d="M50 12 L46 34 L58 48 L44 68 L52 88 M46 34 L30 42 M58 48 L74 40 M44 68 L28 74" stroke="#bae6fd" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+            }
+            if (effect === 'fade') {
+                return `<svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none"><circle cx="28" cy="30" r="3" fill="#e2e8f0" opacity="0.65"/><circle cx="72" cy="24" r="2.5" fill="#cbd5e1" opacity="0.55"/></svg>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none"><path d="M12 88 L88 12" stroke="#ff2e63" stroke-width="5" stroke-linecap="round" opacity="0.9"/><path d="M14 86 L86 14" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+        }
+
+        function renderStage() {
+            const grid = document.getElementById('heroesGrid');
+            if (!grid) return;
+            const cols = Math.max(1, layoutConfig.cols);
+            grid.style.gap = `${layoutConfig.gapY}px`;
+            grid.innerHTML = '';
+
+            for (let r = 0; r < heroes.length; r += cols) {
+                const rowHeroes = heroes.slice(r, r + cols);
+                const rowEl = document.createElement('div');
+                rowEl.className = 'flex flex-nowrap items-end justify-center';
+                rowEl.style.gap = `${layoutConfig.gapX}px`;
+
+                rowHeroes.forEach((hero, offset) => {
+                    const idx = r + offset;
+                    const displayColor = hero.defeated ? '#64748b' : hero.color;
+                    const displayQuote = hero.defeated ? hero.defeatedQuote : hero.quote;
+                    const sprite = activeCustomSprites[idx];
+
+                    const card = document.createElement('div');
+                    card.className = `hero-card relative shrink-0 flex flex-col items-center cursor-pointer w-[106px] ${selectedHeroIndex === idx ? 'is-selected z-20' : ''}`;
+                    card.onclick = () => { selectedHeroIndex = idx; openHeroEditModal(idx); };
+                    card.innerHTML = `
+                        ${showQuotes ? `<div class="quote-bubble-arrow relative mb-2 px-2 py-1 rounded-xl bg-slate-950/90 text-[10px] font-bold text-center leading-tight max-w-[104px] min-h-[28px] flex items-center justify-center shadow-lg" style="border: 1.5px solid ${displayColor}; --bubble-border: ${displayColor}; color: ${hero.defeated ? '#94a3b8' : '#f8fafc'};">${escapeHtml(displayQuote)}</div>` : ''}
+                        <div class="relative w-[78px] h-[78px] flex items-center justify-center mb-1.5">
+                            <button type="button" onclick="event.stopPropagation(); selectedHeroIndex=${idx}; toggleHeroDefeatedQuick(${idx});"
+                                    class="quick-skull-btn ${hero.defeated ? 'is-defeated bg-rose-600 border-rose-300 text-white' : 'bg-slate-900/95 border-slate-500 text-slate-200 hover:bg-rose-600'} absolute -top-1.5 -right-2 z-30 w-6 h-6 rounded-full border flex items-center justify-center text-xs shadow-lg">💀</button>
+                            ${sprite
+                                ? `<img src="${sprite}" alt="${escapeHtml(hero.name)}" class="w-full h-full object-contain ${hero.defeated ? 'defeated-img' : ''}" style="${hero.defeated ? '' : `filter: drop-shadow(0 0 8px ${hero.color});`}">`
+                                : `<div class="w-full h-full ${hero.defeated ? 'defeated-img' : ''}">${getDefaultHeroSvg(displayColor, idx)}</div>`
+                            }
+                            ${hero.defeated ? getDefeatedOverlaySvg(hero.effect) : ''}
+                        </div>
+                        <div class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide truncate max-w-[104px]" style="background: rgba(2,6,23,0.92); border: 1.5px solid ${displayColor}; color: ${hero.defeated ? '#94a3b8' : hero.color};">
+                            ${escapeHtml(hero.name)}
+                        </div>
+                    `;
+                    rowEl.appendChild(card);
+                });
+                grid.appendChild(rowEl);
+            }
+            applyZoom();
+            saveProgress(false);
+        }
+
+        function toggleListDrawer() { document.getElementById('listDrawer').classList.toggle('translate-y-full'); renderDrawerList(); }
+        function renderDrawerList() {
+            const list = document.getElementById('drawerHeroList');
+            const badge = document.getElementById('drawerCountBadge');
+            if (!list || !badge) return;
+            badge.textContent = heroes.length;
+            list.innerHTML = '';
+            heroes.forEach((hero, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = `flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border ${hero.defeated ? 'bg-slate-950 border-slate-800 text-slate-500' : 'bg-slate-800/70 border-slate-700 text-slate-100'}`;
+                wrap.innerHTML = `
+                    <button onclick="openHeroEditModal(${idx})" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hero.defeated ? '#475569' : hero.color}"></span>
+                        <span class="truncate text-xs font-bold">${escapeHtml(hero.name)}</span>
+                    </button>
+                    <button onclick="toggleHeroDefeatedQuick(${idx})" class="px-1.5 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${hero.defeated ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-700/80 text-slate-300'}">${hero.defeated ? 'Bại' : 'Sống'}</button>
+                `;
+                list.appendChild(wrap);
+            });
+        }
+
+        function toggleHeroDefeatedQuick(idx) {
+            if (!heroes[idx]) return;
+            heroes[idx].defeated = !heroes[idx].defeated;
+            renderStage();
+            renderDrawerList();
+        }
+        function toggleQuotes() {
+            showQuotes = !showQuotes;
+            document.getElementById('btnToggleQuotes').textContent = showQuotes ? '💬 Ẩn câu nói' : '💬 Hiện câu nói';
+            renderStage();
+        }
+        function setAllDefeated(status) { heroes.forEach(h => h.defeated = status); renderStage(); renderDrawerList(); showToast(status ? 'Đã đánh dấu bại trận tất cả.' : 'Đã hồi sinh toàn bộ!'); }
+        function applyBulkHeroNames() {
+            const input = document.getElementById('bulkHeroNamesInput');
+            const names = input.value.trim().split(/[\n,;]+/).map(n => n.trim()).filter(Boolean);
+            if (!names.length) return showToast('Vui lòng nhập danh sách tên!');
+            for (let i = 0; i < Math.min(names.length, heroes.length); i++) heroes[i].name = names[i];
+            input.value = '';
+            renderStage();
+            renderDrawerList();
+            if (bracketState.rounds.length) renderBracket();
+            showToast(`Đã điền ${Math.min(names.length, heroes.length)} tên!`);
+        }
+
+        function updateEditDefeatedSkullUI(isDefeated) {
+            const statusEl = document.getElementById('editDefeatedStatusText');
+            const btnEl = document.getElementById('btnEditDefeatedSkull');
+            const labelEl = document.getElementById('btnEditDefeatedSkullLabel');
+            if (statusEl) { statusEl.textContent = isDefeated ? 'Đã bại trận' : 'Đang còn sống'; statusEl.className = `text-[11px] font-bold ${isDefeated ? 'text-rose-400' : 'text-emerald-400'}`; }
+            if (labelEl) labelEl.textContent = isDefeated ? 'Hồi sinh' : 'Bại trận';
+            if (btnEl) btnEl.className = isDefeated ? 'px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 bg-rose-600 border-rose-400 text-white' : 'px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 bg-slate-800 border-slate-600 text-slate-200';
+        }
+        function toggleEditModalDefeated() { const chk = document.getElementById('editHeroDefeated'); chk.checked = !chk.checked; updateEditDefeatedSkullUI(chk.checked); }
+        function openHeroEditModal(idx) {
+            editingHeroIndex = idx;
+            const h = heroes[idx];
+            document.getElementById('editModalHeading').textContent = `Chỉnh sửa #${h.id}: ${h.name}`;
+            document.getElementById('editHeroName').value = h.name;
+            document.getElementById('editHeroQuote').value = h.quote;
+            document.getElementById('editHeroDefeatedQuote').value = h.defeatedQuote;
+            document.getElementById('editHeroColor').value = h.color;
+            document.getElementById('editHeroEffect').value = h.effect;
+            document.getElementById('editHeroDefeated').checked = h.defeated;
+            updateEditDefeatedSkullUI(h.defeated);
+            const m = document.getElementById('heroEditModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeHeroEditModal() { const m = document.getElementById('heroEditModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function saveHeroEdit() {
+            if (editingHeroIndex < 0) return;
+            const h = heroes[editingHeroIndex];
+            h.name = document.getElementById('editHeroName').value.trim() || h.name;
+            h.quote = document.getElementById('editHeroQuote').value.trim() || h.quote;
+            h.defeatedQuote = document.getElementById('editHeroDefeatedQuote').value.trim() || h.defeatedQuote;
+            h.color = document.getElementById('editHeroColor').value;
+            h.effect = document.getElementById('editHeroEffect').value;
+            h.defeated = document.getElementById('editHeroDefeated').checked;
+            closeHeroEditModal();
+            renderStage();
+            renderDrawerList();
+            if (activeView === 'bracket') renderBracket();
+        }
+        function handleSingleHeroImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file || editingHeroIndex < 0) return;
+            const threshold = parseInt(document.getElementById('sliceThreshold').value, 10) || 235;
+            sliceSingleImageToCells(file, 1, 1, threshold).then(cells => {
+                if (cells[0]) { activeCustomSprites[editingHeroIndex] = cells[0]; renderStage(); showToast(`Đã đổi ảnh cho ${heroes[editingHeroIndex].name}!`); }
+            });
+        }
+
+        // Ghép ảnh lưới
+        function openSlicerModal() { const m = document.getElementById('slicerModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeSlicerModal() { const m = document.getElementById('slicerModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function removeWhiteBg(canvas, threshold) {
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) if (d[i] >= threshold && d[i + 1] >= threshold && d[i + 2] >= threshold) d[i + 3] = 0;
+            ctx.putImageData(imgData, 0, 0);
+        }
+        function updateFourGridPreview(slotIndex, file) {
+            const pv = document.getElementById(`fourGridPreview${slotIndex}`);
+            if (!pv || !file) return;
+            const reader = new FileReader();
+            reader.onload = ev => { pv.innerHTML = `<img src="${ev.target.result}" class="w-full h-full object-cover rounded-lg">`; };
+            reader.readAsDataURL(file);
+        }
+        function sliceSingleImageToCells(file, cols, rows, threshold) {
+            const trimPct = (parseFloat(document.getElementById('sliceTrimPercent')?.value) || 0) / 100;
+            const offsetXPct = (parseFloat(document.getElementById('sliceOffsetX')?.value) || 0) / 100;
+            const offsetYPct = (parseFloat(document.getElementById('sliceOffsetY')?.value) || 0) / 100;
+            return new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const cw = img.width / cols, ch = img.height / rows;
+                        const sw = Math.max(4, cw - cw * trimPct * 2), sh = Math.max(4, ch - ch * trimPct * 2);
+                        const cells = [];
+                        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+                            let sx = Math.max(0, Math.min(img.width - sw, c * cw + cw * trimPct + cw * offsetXPct));
+                            let sy = Math.max(0, Math.min(img.height - sh, r * ch + ch * trimPct + ch * offsetYPct));
+                            const cv = document.createElement('canvas'); cv.width = Math.ceil(sw); cv.height = Math.ceil(sh);
+                            cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+                            removeWhiteBg(cv, threshold);
+                            cells.push(cv.toDataURL('image/png'));
+                        }
+                        resolve(cells);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        async function processFourGridImages() {
+            if (!fourGridFiles.filter(Boolean).length) return showToast('Vui lòng chọn ít nhất 1 ảnh lưới 4×4!');
+            const threshold = parseInt(document.getElementById('sliceThreshold').value, 10) || 235;
+            const merged = new Array(64).fill(null);
+            for (let s = 0; s < 4; s++) if (fourGridFiles[s]) {
+                const cells = await sliceSingleImageToCells(fourGridFiles[s], 4, 4, threshold);
+                cells.slice(0, 16).forEach((item, k) => merged[s * 16 + k] = item);
+            }
+            activeCustomSprites = merged.map((item, idx) => item || activeCustomSprites[idx] || null);
+            if (playerCount < 64) setPlayerCount(64); else renderStage();
+            closeSlicerModal();
+            showToast('Đã cắt & gộp 4 ảnh lưới thành công!');
+        }
+        async function handleSingleGridUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const cols = Math.max(1, parseInt(document.getElementById('sliceCols').value, 10) || 4);
+            const rows = Math.max(1, parseInt(document.getElementById('sliceRows').value, 10) || 4);
+            const threshold = parseInt(document.getElementById('sliceThreshold').value, 10) || 235;
+            activeCustomSprites = await sliceSingleImageToCells(file, cols, rows, threshold);
+            renderStage(); closeSlicerModal();
+            showToast(`Đã cắt xong ${activeCustomSprites.length} nhân vật!`);
+        }
+        function clearAllCustomSprites() { activeCustomSprites = []; renderStage(); closeSlicerModal(); showToast('Đã khôi phục bóng mặc định.'); }
+
+        // Nền & Tiêu đề & Bố cục
+        function openBgModal() { const m = document.getElementById('bgModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+        function closeBgModal() { const m = document.getElementById('bgModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function applyBgLayer() {
+            const bgImg = bgConfig.imageUrl ? `url('${bgConfig.imageUrl}')` : (BG_PRESETS[bgConfig.preset] || BG_PRESETS.crimson);
+            ['stageBgLayer', 'bracketBgLayer'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.style.backgroundImage = bgImg;
+                el.style.backgroundSize = bgConfig.imageUrl ? 'cover' : 'auto';
+                el.style.filter = `blur(${bgConfig.blur || 0}px)`;
+            });
+            const blurVal = document.getElementById('bgBlurVal');
+            const blurInput = document.getElementById('inputBgBlur');
+            if (blurVal) blurVal.textContent = `${bgConfig.blur || 0}px`;
+            if (blurInput) blurInput.value = bgConfig.blur || 0;
+            saveProgress(false);
+        }
+        function setBgPreset(preset) {
+            bgConfig.preset = preset;
+            bgConfig.imageUrl = null;
+            applyBgLayer();
+        }
+        function handleBgImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                bgConfig.imageUrl = ev.target.result;
+                applyBgLayer();
+                showToast('Đã cập nhật ảnh nền!');
+            };
+            reader.readAsDataURL(file);
+        }
+        function applyBgBlur(val) {
+            bgConfig.blur = parseInt(val, 10) || 0;
+            applyBgLayer();
+        }
+        function openLayoutModal() {
+            document.getElementById('inputLayoutCols').value = layoutConfig.cols;
+            document.getElementById('inputLayoutGapX').value = layoutConfig.gapX;
+            document.getElementById('inputLayoutGapY').value = layoutConfig.gapY;
+            document.getElementById('layoutColsVal').textContent = layoutConfig.cols;
+            document.getElementById('layoutGapXVal').textContent = `${layoutConfig.gapX}px`;
+            document.getElementById('layoutGapYVal').textContent = `${layoutConfig.gapY}px`;
+            const m = document.getElementById('layoutModal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeLayoutModal() { const m = document.getElementById('layoutModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function applyLayoutPreset(cols) {
+            const target = cols > 0 ? cols : getDefaultCols(playerCount);
+            document.getElementById('inputLayoutCols').value = target;
+            updateLayoutSetting();
+        }
+        function updateLayoutSetting() {
+            layoutConfig.cols = parseInt(document.getElementById('inputLayoutCols').value, 10) || 8;
+            layoutConfig.gapX = parseInt(document.getElementById('inputLayoutGapX').value, 10) || 18;
+            layoutConfig.gapY = parseInt(document.getElementById('inputLayoutGapY').value, 10) || 26;
+            document.getElementById('layoutColsVal').textContent = layoutConfig.cols;
+            document.getElementById('layoutGapXVal').textContent = `${layoutConfig.gapX}px`;
+            document.getElementById('layoutGapYVal').textContent = `${layoutConfig.gapY}px`;
+            renderStage();
+        }
+
+        function openTitleModal() {
+            titleConfig.mainFont = titleConfig.mainFont || titleConfig.font || 'Be Vietnam Pro';
+            titleConfig.subFont = titleConfig.subFont || titleConfig.font || 'Be Vietnam Pro';
+            titleConfig.mainSize = Number(titleConfig.mainSize) || 46;
+            titleConfig.subSize = Number(titleConfig.subSize) || 13;
+            titleConfig.mainColor = titleConfig.mainColor || '#ffffff';
+            titleConfig.subColor = titleConfig.subColor || '#67e8f9';
+            titleConfig.mainNeon = titleConfig.mainNeon || '#22d3ee';
+            titleConfig.subNeon = titleConfig.subNeon || '#a855f7';
+            titleConfig.mainBold = titleConfig.mainBold !== false;
+            titleConfig.subBold = titleConfig.subBold !== false;
+            titleConfig.offsetX = Number(titleConfig.offsetX) || 0;
+            titleConfig.offsetY = Number(titleConfig.offsetY) || 0;
+
+            document.getElementById('inputMainTitle').value = titleConfig.main;
+            document.getElementById('inputSubTitle').value = titleConfig.sub;
+            document.getElementById('inputMainSize').value = titleConfig.mainSize;
+            document.getElementById('inputSubSize').value = titleConfig.subSize;
+            document.getElementById('mainSizeVal').textContent = `${titleConfig.mainSize}px`;
+            document.getElementById('subSizeVal').textContent = `${titleConfig.subSize}px`;
+            document.getElementById('inputMainFont').value = titleConfig.mainFont;
+            document.getElementById('inputSubFont').value = titleConfig.subFont;
+            document.getElementById('inputMainColor').value = titleConfig.mainColor;
+            document.getElementById('inputSubColor').value = titleConfig.subColor;
+            document.getElementById('inputMainNeon').value = titleConfig.mainNeon;
+            document.getElementById('inputSubNeon').value = titleConfig.subNeon;
+            document.getElementById('inputTitleOffsetX').value = titleConfig.offsetX;
+            document.getElementById('inputTitleOffsetY').value = titleConfig.offsetY;
+            document.getElementById('titleOffsetXVal').textContent = `${titleConfig.offsetX}px`;
+            document.getElementById('titleOffsetYVal').textContent = `${titleConfig.offsetY}px`;
+            syncTitleStyleButtons();
+
+            const m = document.getElementById('titleModal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeTitleModal() { const m = document.getElementById('titleModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function resetTitlePosition() {
+            titleConfig.offsetX = 0;
+            titleConfig.offsetY = 0;
+            const xEl = document.getElementById('inputTitleOffsetX');
+            const yEl = document.getElementById('inputTitleOffsetY');
+            if (xEl) xEl.value = 0;
+            if (yEl) yEl.value = 0;
+            renderTitleStyles();
+            saveProgress(false);
+        }
+        function nudgeTitlePosition(dx, dy) {
+            titleConfig.offsetX = Math.max(-300, Math.min(300, (Number(titleConfig.offsetX) || 0) + dx));
+            titleConfig.offsetY = Math.max(-160, Math.min(220, (Number(titleConfig.offsetY) || 0) + dy));
+            const xEl = document.getElementById('inputTitleOffsetX');
+            const yEl = document.getElementById('inputTitleOffsetY');
+            if (xEl) xEl.value = titleConfig.offsetX;
+            if (yEl) yEl.value = titleConfig.offsetY;
+            renderTitleStyles();
+            saveProgress(false);
+        }
+        function syncTitleStyleButtons() {
+            const setBtn = (id, active) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.className = active
+                    ? 'px-2.5 py-1 rounded-lg border text-xs transition bg-cyan-400 text-slate-950 border-cyan-300 ' + (id.includes('Bold') ? 'font-black' : 'italic font-bold')
+                    : 'px-2.5 py-1 rounded-lg border text-xs transition bg-slate-900 text-slate-300 border-slate-700 ' + (id.includes('Bold') ? 'font-black' : 'italic font-bold');
+            };
+            setBtn('btnMainBold', !!titleConfig.mainBold);
+            setBtn('btnMainItalic', !!titleConfig.mainItalic);
+            setBtn('btnSubBold', !!titleConfig.subBold);
+            setBtn('btnSubItalic', !!titleConfig.subItalic);
+        }
+        function toggleTitleStyle(line, prop) {
+            if (line === 'main' && prop === 'bold') titleConfig.mainBold = !titleConfig.mainBold;
+            if (line === 'main' && prop === 'italic') titleConfig.mainItalic = !titleConfig.mainItalic;
+            if (line === 'sub' && prop === 'bold') titleConfig.subBold = !titleConfig.subBold;
+            if (line === 'sub' && prop === 'italic') titleConfig.subItalic = !titleConfig.subItalic;
+            syncTitleStyleButtons();
+            applyTitleSettings();
+        }
+        function renderTitleStyles() {
+            const wrapEl = document.getElementById('stageTitleWrapper');
+            const mainEl = document.getElementById('stageMainTitle');
+            const subEl = document.getElementById('stageSubTitle');
+            const brTitleEl = document.getElementById('bracketDisplayTitle');
+
+            const mFont = titleConfig.mainFont || titleConfig.font || 'Be Vietnam Pro';
+            const sFont = titleConfig.subFont || titleConfig.font || 'Be Vietnam Pro';
+            const mSize = Number(titleConfig.mainSize) || 46;
+            const sSize = Number(titleConfig.subSize) || 13;
+            const mColor = titleConfig.mainColor || '#ffffff';
+            const sColor = titleConfig.subColor || '#67e8f9';
+            const mNeon = titleConfig.mainNeon || '#22d3ee';
+            const sNeon = titleConfig.subNeon || '#a855f7';
+            const ox = Number(titleConfig.offsetX) || 0;
+            const oy = Number(titleConfig.offsetY) || 0;
+
+            if (wrapEl) {
+                wrapEl.style.transform = `translate(${ox}px, ${oy}px)`;
+            }
+            if (mainEl) {
+                mainEl.textContent = titleConfig.main;
+                mainEl.style.fontFamily = `'${mFont}', sans-serif`;
+                mainEl.style.fontSize = `${mSize}px`;
+                mainEl.style.color = mColor;
+                mainEl.style.fontWeight = titleConfig.mainBold ? '900' : '400';
+                mainEl.style.fontStyle = titleConfig.mainItalic ? 'italic' : 'normal';
+                mainEl.style.webkitTextStroke = `1px ${mNeon}`;
+                mainEl.style.textShadow = `0 0 12px ${mNeon}, 0 0 28px ${mNeon}99`;
+            }
+            if (subEl) {
+                subEl.textContent = titleConfig.sub;
+                subEl.style.fontFamily = `'${sFont}', sans-serif`;
+                subEl.style.fontSize = `${sSize}px`;
+                subEl.style.color = sColor;
+                subEl.style.fontWeight = titleConfig.subBold ? '700' : '400';
+                subEl.style.fontStyle = titleConfig.subItalic ? 'italic' : 'normal';
+                subEl.style.webkitTextStroke = `0.6px ${sNeon}`;
+                subEl.style.textShadow = `0 0 10px ${sNeon}, 0 0 22px ${sNeon}88`;
+            }
+            if (brTitleEl) {
+                brTitleEl.textContent = titleConfig.main;
+                brTitleEl.style.fontFamily = `'${mFont}', sans-serif`;
+                brTitleEl.style.color = mColor;
+                brTitleEl.style.fontWeight = titleConfig.mainBold ? '900' : '400';
+                brTitleEl.style.fontStyle = titleConfig.mainItalic ? 'italic' : 'normal';
+                brTitleEl.style.textShadow = `0 0 14px ${mNeon}99`;
+            }
+
+            const mSizeLbl = document.getElementById('mainSizeVal');
+            const sSizeLbl = document.getElementById('subSizeVal');
+            const oxLbl = document.getElementById('titleOffsetXVal');
+            const oyLbl = document.getElementById('titleOffsetYVal');
+            if (mSizeLbl) mSizeLbl.textContent = `${mSize}px`;
+            if (sSizeLbl) sSizeLbl.textContent = `${sSize}px`;
+            if (oxLbl) oxLbl.textContent = `${ox}px`;
+            if (oyLbl) oyLbl.textContent = `${oy}px`;
+        }
+        function applyTitleSettings() {
+            const mainInp = document.getElementById('inputMainTitle');
+            const subInp = document.getElementById('inputSubTitle');
+            const mSizeInp = document.getElementById('inputMainSize');
+            const sSizeInp = document.getElementById('inputSubSize');
+            const mFontInp = document.getElementById('inputMainFont');
+            const sFontInp = document.getElementById('inputSubFont');
+            const mColorInp = document.getElementById('inputMainColor');
+            const sColorInp = document.getElementById('inputSubColor');
+            const mNeonInp = document.getElementById('inputMainNeon');
+            const sNeonInp = document.getElementById('inputSubNeon');
+            const oxInp = document.getElementById('inputTitleOffsetX');
+            const oyInp = document.getElementById('inputTitleOffsetY');
+
+            if (mainInp) titleConfig.main = mainInp.value || 'HỘI TỤ ANH HÀO';
+            if (subInp) titleConfig.sub = subInp.value || '';
+            if (mSizeInp) titleConfig.mainSize = Number(mSizeInp.value) || 46;
+            if (sSizeInp) titleConfig.subSize = Number(sSizeInp.value) || 13;
+            if (mFontInp) { titleConfig.mainFont = mFontInp.value; titleConfig.font = mFontInp.value; }
+            if (sFontInp) titleConfig.subFont = sFontInp.value;
+            if (mColorInp) titleConfig.mainColor = mColorInp.value;
+            if (sColorInp) titleConfig.subColor = sColorInp.value;
+            if (mNeonInp) titleConfig.mainNeon = mNeonInp.value;
+            if (sNeonInp) titleConfig.subNeon = sNeonInp.value;
+            if (oxInp) titleConfig.offsetX = Number(oxInp.value) || 0;
+            if (oyInp) titleConfig.offsetY = Number(oyInp.value) || 0;
+
+            renderTitleStyles();
+            saveProgress(false);
+        }
+
+        // ===================== LOGIC SƠ ĐỒ THI ĐẤU (BRACKET) ĐỒNG BỘ NHÂN VẬT =====================
+        function syncRosterToBracket(goToBracket = false) {
+            buildBracketFromHeroes(false);
+            if (goToBracket) switchView('bracket');
+            else renderBracket();
+            showToast(`Đã đồng bộ ${heroes.length} hào kiệt (kèm ảnh nhân vật) sang Bracket!`);
+        }
+
+        function shuffleAndRebuildBracket() {
+            buildBracketFromHeroes(true);
+            renderBracket();
+            showToast('Đã xáo trộn và xếp lại sơ đồ!');
+        }
+
+        function buildBracketFromHeroes(shuffle = false) {
+            let ids = heroes.map(h => h.id);
+            if (shuffle) {
+                for (let i = ids.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [ids[i], ids[j]] = [ids[j], ids[i]];
+                }
+            }
+            const bracketSize = Math.pow(2, Math.ceil(Math.log2(Math.max(2, ids.length))));
+            const numRounds = Math.log2(bracketSize);
+            while (ids.length < bracketSize) ids.push('BYE');
+
+            const rounds = [];
+            for (let r = 0; r < numRounds; r++) {
+                const count = bracketSize / Math.pow(2, r + 1);
+                rounds.push(Array.from({ length: count }, (_, m) => ({
+                    team1: null, team2: null, score1: '', score2: '', winner: null
+                })));
+            }
+            let left = 0, right = ids.length - 1;
+            for (let m = 0; m < rounds[0].length; m++) {
+                rounds[0][m].team1 = ids[left++];
+                rounds[0][m].team2 = ids[right--];
+            }
+            bracketState.rounds = rounds;
+            bracketState.champion = null;
+
+            for (let m = 0; m < rounds[0].length; m++) {
+                const match = rounds[0][m];
+                if (match.team1 !== 'BYE' && match.team2 === 'BYE') setBracketWinner(0, m, 1, false);
+                else if (match.team1 === 'BYE' && match.team2 !== 'BYE') setBracketWinner(0, m, 2, false);
+            }
+            saveProgress(false);
+        }
+
+        function getRoundTier(rIdx, total) {
+            const rem = total - rIdx;
+            return rem === 1 ? 'final' : rem === 2 ? 'semi' : rem === 3 ? 'quarter' : 'regular';
+        }
+        function getRoundName(rIdx, total) {
+            const rem = total - rIdx;
+            return rem === 1 ? 'Chung kết' : rem === 2 ? 'Bán kết' : rem === 3 ? 'Tứ kết' : rem === 4 ? 'Vòng 1/8' : rem === 5 ? 'Vòng 1/16' : `Vòng ${rIdx + 1}`;
+        }
+
+        function setBracketWinner(rIdx, mIdx, slot, shouldRender = true) {
+            const match = bracketState.rounds[rIdx][mIdx];
+            const winId = slot === 1 ? match.team1 : match.team2;
+            if (!winId || winId === 'BYE') return;
+            match.winner = slot;
+
+            const total = bracketState.rounds.length;
+            if (rIdx === total - 1) {
+                if (bracketState.champion !== winId && typeof confetti === 'function') {
+                    confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 }, colors: ['#fbbf24', '#22d3ee', '#a855f7'] });
+                }
+                bracketState.champion = winId;
+            } else {
+                const nextMatch = bracketState.rounds[rIdx + 1][Math.floor(mIdx / 2)];
+                const key = mIdx % 2 === 0 ? 'team1' : 'team2';
+                const old = nextMatch[key];
+                nextMatch[key] = winId;
+                if (old !== null && old !== winId) {
+                    nextMatch.winner = null; nextMatch.score1 = ''; nextMatch.score2 = '';
+                    clearDownstream(rIdx + 1, Math.floor(mIdx / 2));
+                }
+            }
+            if (shouldRender) { saveProgress(false); renderBracket(); }
+        }
+
+        function clearDownstream(rIdx, mIdx) {
+            if (rIdx === bracketState.rounds.length - 1) { bracketState.champion = null; return; }
+            const nextMatch = bracketState.rounds[rIdx + 1][Math.floor(mIdx / 2)];
+            nextMatch[mIdx % 2 === 0 ? 'team1' : 'team2'] = null;
+            nextMatch.winner = null; nextMatch.score1 = ''; nextMatch.score2 = '';
+            clearDownstream(rIdx + 1, Math.floor(mIdx / 2));
+        }
+
+        function updateBracketScore(rIdx, mIdx, slot, val) {
+            const m = bracketState.rounds[rIdx][mIdx];
+            if (slot === 1) m.score1 = val; else m.score2 = val;
+            if (m.score1 !== '' && m.score2 !== '') {
+                const s1 = parseFloat(m.score1), s2 = parseFloat(m.score2);
+                if (!isNaN(s1) && !isNaN(s2)) {
+                    if (s1 > s2 && m.team1 && m.team1 !== 'BYE') setBracketWinner(rIdx, mIdx, 1, false);
+                    else if (s2 > s1 && m.team2 && m.team2 !== 'BYE') setBracketWinner(rIdx, mIdx, 2, false);
+                }
+            }
+            saveProgress(false);
+            renderBracket();
+        }
+
+        function bracketResetResults() {
+            const rounds = bracketState.rounds;
+            for (let r = 0; r < rounds.length; r++) for (let m = 0; m < rounds[r].length; m++) {
+                rounds[r][m].score1 = ''; rounds[r][m].score2 = ''; rounds[r][m].winner = null;
+                if (r > 0) { rounds[r][m].team1 = null; rounds[r][m].team2 = null; }
+            }
+            bracketState.champion = null;
+            for (let m = 0; m < rounds[0].length; m++) {
+                const match = rounds[0][m];
+                if (match.team1 !== 'BYE' && match.team2 === 'BYE') setBracketWinner(0, m, 1, false);
+                else if (match.team1 === 'BYE' && match.team2 !== 'BYE') setBracketWinner(0, m, 2, false);
+            }
+            saveProgress(false);
+            renderBracket();
+            showToast('Đã đặt lại toàn bộ tỉ số!');
+        }
+
+        function adjustBracketZoom(delta) {
+            bracketState.zoom = Math.min(1.6, Math.max(0.3, Math.round((bracketState.zoom + delta) * 100) / 100));
+            applyBracketZoom();
+        }
+        function resetBracketZoom() { bracketState.zoom = 1; applyBracketZoom(); }
+        function fitBracketOverview() {
+            const root = document.getElementById('bracketRoot');
+            const scrollArea = root?.parentElement?.parentElement;
+            if (!root || !scrollArea) return;
+            const scaleX = (scrollArea.clientWidth - 48) / Math.max(1, root.scrollWidth);
+            const scaleY = (scrollArea.clientHeight - 48) / Math.max(1, root.scrollHeight);
+            bracketState.zoom = Math.min(1, Math.max(0.3, Math.round(Math.min(scaleX, scaleY) * 100) / 100));
+            applyBracketZoom();
+        }
+        function applyBracketZoom() {
+            const root = document.getElementById('bracketRoot');
+            const wrapper = document.getElementById('bracketZoomWrapper');
+            const label = document.getElementById('bracketZoomLabel');
+            const labelBar = document.getElementById('bracketZoomLabelBar');
+            if (root) {
+                root.style.transform = `scale(${bracketState.zoom})`;
+                if (wrapper) {
+                    wrapper.style.width = `${Math.ceil(root.scrollWidth * bracketState.zoom)}px`;
+                    wrapper.style.height = `${Math.ceil(root.scrollHeight * bracketState.zoom)}px`;
+                }
+            }
+            const pct = `${Math.round(bracketState.zoom * 100)}%`;
+            if (label) label.textContent = pct;
+            if (labelBar) labelBar.textContent = pct;
+        }
+
+        function renderAvatarHtml(info, isLoser = false) {
+            if (!info) return '';
+            const { hero, idx, sprite } = info;
+            const borderColor = isLoser ? '#ef4444' : hero.color;
+            const mediaClass = isLoser ? 'loser-victim-media' : '';
+            const glowStyle = isLoser ? '' : `box-shadow: 0 0 12px ${hero.color}66; border: 1.5px solid ${borderColor};`;
+            if (sprite) {
+                return `<div class="bracket-avatar-frame ${mediaClass}" style="${glowStyle}"><img src="${sprite}" alt="${escapeHtml(hero.name)}"></div>`;
+            }
+            return `<div class="bracket-avatar-frame ${mediaClass}" style="${glowStyle}">${getDefaultHeroSvg(isLoser ? '#64748b' : hero.color, idx)}</div>`;
+        }
+
+        function renderSlashOverlay(color = '#ff2e63') {
+            return `<svg class="loser-slash-line" viewBox="0 0 300 60" preserveAspectRatio="none">
+                <line x1="8" y1="50" x2="292" y2="10" stroke="${color}" stroke-width="5" stroke-linecap="round" opacity="0.92"/>
+                <line x1="12" y1="48" x2="288" y2="12" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>`;
+        }
+
+        function renderBracket() {
+            const root = document.getElementById('bracketRoot');
+            const meta = document.getElementById('bracketMetaTeams');
+            if (!root) return;
+
+            if (!bracketState.rounds || !bracketState.rounds.length) {
+                buildBracketFromHeroes(false);
+            }
+            if (meta) meta.textContent = `${heroes.length} hào kiệt`;
+
+            const rounds = bracketState.rounds;
+            root.innerHTML = '';
+
+            rounds.forEach((matches, rIdx) => {
+                const tier = getRoundTier(rIdx, rounds.length);
+                const col = document.createElement('div');
+                col.className = `round-column ${tier === 'final' ? 'round-final' : ''} gap-4`;
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-2 rounded-xl bg-slate-900/90 border border-sky-500/40 text-center text-xs font-black uppercase tracking-wider text-sky-200 mb-2';
+                header.textContent = getRoundName(rIdx, rounds.length);
+                col.appendChild(header);
+
+                matches.forEach((m, mIdx) => {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'match-wrapper';
+
+                    const tierClass = tier === 'final'
+                        ? (bracketState.champion && rIdx === rounds.length - 1 ? 'card-champion-active' : 'card-final')
+                        : tier === 'semi' ? 'card-semi'
+                        : tier === 'quarter' ? 'card-quarter' : 'card-regular';
+
+                    const hasWinner = m.winner === 1 || m.winner === 2;
+                    const card = document.createElement('div');
+                    card.className = `match-card ${tierClass} ${hasWinner ? 'has-winner' : ''} relative w-full rounded-2xl overflow-hidden flex flex-col divide-y divide-slate-800/80`;
+
+                    const slots = [
+                        { slot: 1, id: m.team1, score: m.score1 },
+                        { slot: 2, id: m.team2, score: m.score2 }
+                    ];
+
+                    slots.forEach(({ slot, id, score }) => {
+                        const info = getHeroById(id);
+                        const isWinner = m.winner === slot;
+                        const isLoser = hasWinner && !isWinner && id !== 'BYE';
+
+                        const row = document.createElement('div');
+                        row.className = `team-row ${isLoser ? 'team-loser loser-slash-row' : ''} relative flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer transition hover:bg-slate-800/60`;
+                        row.onclick = () => {
+                            if (id && id !== 'BYE') setBracketWinner(rIdx, mIdx, slot, true);
+                        };
+
+                        const left = document.createElement('div');
+                        left.className = 'flex items-center gap-2 min-w-0 flex-1';
+
+                        if (info) {
+                            const { hero } = info;
+                            const tagColor = isLoser ? '#94a3b8' : hero.color;
+                            left.innerHTML = `
+                                <span class="bracket-name-tag ${isLoser ? 'loser-victim-media' : ''}" style="border-color: ${tagColor}; color: ${isWinner ? '#ffffff' : tagColor};">
+                                    <span class="truncate text-xs font-extrabold">${escapeHtml(hero.name)}</span>
+                                </span>
+                                ${isWinner ? '<span class="text-amber-300 text-xs font-black shrink-0">👑</span>' : ''}
+                                ${renderAvatarHtml(info, isLoser)}
+                            `;
+                        } else {
+                            left.innerHTML = `<span class="text-xs font-bold text-slate-500 italic">${id === 'BYE' ? 'BYE' : 'Chờ đối thủ...'}</span>`;
+                        }
+
+                        const scoreInp = document.createElement('input');
+                        scoreInp.type = 'text';
+                        scoreInp.value = score ?? '';
+                        scoreInp.placeholder = '-';
+                        scoreInp.onclick = e => e.stopPropagation();
+                        scoreInp.onchange = e => updateBracketScore(rIdx, mIdx, slot, e.target.value.trim());
+                        scoreInp.className = 'w-10 h-7 rounded-lg bg-slate-950/90 border border-slate-700 text-center text-xs font-extrabold text-cyan-200 focus:border-cyan-400 focus:outline-none shrink-0 z-10';
+
+                        row.appendChild(left);
+                        row.appendChild(scoreInp);
+
+                        if (isLoser) {
+                            row.insertAdjacentHTML('beforeend', renderSlashOverlay('#ff2e63'));
+                        }
+                        card.appendChild(row);
+                    });
+
+                    wrapper.appendChild(card);
+                    col.appendChild(wrapper);
+                });
+
+                root.appendChild(col);
+            });
+
+            // Cột Nhà Vô Địch
+            const champCol = document.createElement('div');
+            champCol.className = 'round-column round-final gap-4';
+            const champHeader = document.createElement('div');
+            champHeader.className = 'px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/60 text-center text-xs font-black uppercase tracking-wider text-amber-300 mb-2';
+            champHeader.textContent = 'Nhà Vô Địch';
+            champCol.appendChild(champHeader);
+
+            const champWrap = document.createElement('div');
+            champWrap.className = 'match-wrapper justify-center';
+            const champInfo = getHeroById(bracketState.champion);
+            const champCard = document.createElement('div');
+            champCard.className = `match-card ${champInfo ? 'card-champion-active' : 'card-final'} w-full rounded-2xl p-4 flex flex-col items-center justify-center gap-3 text-center`;
+
+            if (champInfo) {
+                champCard.innerHTML = `
+                    <div class="text-2xl">🏆</div>
+                    ${renderAvatarHtml(champInfo, false)}
+                    <div class="px-3 py-1 rounded-full text-sm font-black text-amber-200 bg-slate-950/80 border border-amber-400/70 max-w-full truncate">
+                        ${escapeHtml(champInfo.hero.name)}
+                    </div>
+                    <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300/90">Quán quân giải đấu</div>
+                `;
+            } else {
+                champCard.innerHTML = `
+                    <div class="text-3xl opacity-50">🏆</div>
+                    <div class="text-xs font-bold text-slate-400">Chưa có nhà vô địch</div>
+                    <div class="text-[11px] text-slate-500">Chọn người thắng ở Chung kết</div>
+                `;
+            }
+            champWrap.appendChild(champCard);
+            champCol.appendChild(champWrap);
+            root.appendChild(champCol);
+
+            applyBracketZoom();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        function loadImage(src) {
+            return new Promise(resolve => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        // Helper xuất Canvas -> Blob/DataURL + mở modal xem trước dự phòng
+        function triggerCanvasDownload(canvas, filename, titleText) {
+            const dataUrl = canvas.toDataURL('image/png');
+            const modal = document.getElementById('exportPreviewModal');
+            const img = document.getElementById('exportPreviewImg');
+            const link = document.getElementById('exportPreviewDownloadLink');
+            const title = document.getElementById('exportPreviewTitle');
+            if (img) img.src = dataUrl;
+            if (link) {
+                link.href = dataUrl;
+                link.download = filename;
+            }
+            if (title && titleText) title.textContent = titleText;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            if (canvas.toBlob) {
+                canvas.toBlob(blob => {
+                    if (!blob) return;
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                }, 'image/png');
+            } else {
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        }
+
+        function closeExportPreviewModal() {
+            const modal = document.getElementById('exportPreviewModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        async function downloadImage() {
+            showToast('Đang xuất ảnh PNG đội hình...');
+            try {
+                const cols = Math.max(1, layoutConfig.cols);
+                const rows = Math.ceil(heroes.length / cols);
+                const cellW = 136, cellH = 164, gapX = layoutConfig.gapX * 1.25, gapY = layoutConfig.gapY * 1.35;
+                const width = Math.max(1100, 144 + cols * cellW + Math.max(0, cols - 1) * gapX);
+                const height = 244 + rows * cellH + Math.max(0, rows - 1) * gapY;
+                const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+
+                // Nền tối + ánh sáng neon/gradient theo preset hoặc ảnh nền
+                ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, width, height);
+                const bgImg = bgConfig.imageUrl ? await loadImage(bgConfig.imageUrl) : null;
+                if (bgImg) {
+                    ctx.save();
+                    if (bgConfig.blur) ctx.filter = `blur(${bgConfig.blur}px)`;
+                    const scale = Math.max(width / bgImg.width, height / bgImg.height);
+                    const dw = bgImg.width * scale, dh = bgImg.height * scale;
+                    ctx.drawImage(bgImg, (width - dw) / 2, (height - dh) / 2, dw, dh);
+                    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.restore();
+                } else {
+                    const neonMap = {
+                        crimson: ['rgba(244,63,94,0.34)', 'rgba(168,85,247,0.18)'],
+                        cyber: ['rgba(34,211,238,0.35)', 'rgba(217,70,239,0.24)'],
+                        gold: ['rgba(251,191,36,0.34)', 'rgba(249,115,22,0.18)'],
+                        emerald: ['rgba(16,185,129,0.34)', 'rgba(6,182,212,0.2)']
+                    };
+                    const [c1, c2] = neonMap[bgConfig.preset] || neonMap.crimson;
+                    const g1 = ctx.createRadialGradient(width * 0.5, height * 0.18, 20, width * 0.5, height * 0.35, width * 0.65);
+                    g1.addColorStop(0, c1);
+                    g1.addColorStop(0.55, c2);
+                    g1.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                    ctx.fillStyle = g1;
+                    ctx.fillRect(0, 0, width, height);
+                }
+
+                // Lưới neon mờ
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+                ctx.lineWidth = 1;
+                for (let gx = 0; gx < width; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke(); }
+                for (let gy = 0; gy < height; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke(); }
+                ctx.restore();
+
+                ctx.textAlign = 'center';
+                const tx = width / 2 + (Number(titleConfig.offsetX) || 0);
+                const ty = 82 + (Number(titleConfig.offsetY) || 0);
+                const mFont = titleConfig.mainFont || titleConfig.font || 'Be Vietnam Pro';
+                const mSize = Math.round((Number(titleConfig.mainSize) || 46) * 1.15);
+                ctx.save();
+                ctx.font = `${titleConfig.mainItalic ? 'italic ' : ''}${titleConfig.mainBold ? '900' : '400'} ${mSize}px "${mFont}", sans-serif`;
+                ctx.fillStyle = titleConfig.mainColor || '#ffffff';
+                ctx.strokeStyle = titleConfig.mainNeon || '#22d3ee';
+                ctx.lineWidth = 2.2;
+                ctx.shadowColor = titleConfig.mainNeon || '#22d3ee';
+                ctx.shadowBlur = 28;
+                ctx.strokeText(titleConfig.main, tx, ty);
+                ctx.fillText(titleConfig.main, tx, ty);
+                if (titleConfig.sub) {
+                    const sFont = titleConfig.subFont || titleConfig.font || 'Be Vietnam Pro';
+                    const sSize = Math.max(14, Math.round((Number(titleConfig.subSize) || 13) * 1.3));
+                    ctx.font = `${titleConfig.subItalic ? 'italic ' : ''}${titleConfig.subBold ? '700' : '400'} ${sSize}px "${sFont}", sans-serif`;
+                    ctx.fillStyle = titleConfig.subColor || '#67e8f9';
+                    ctx.strokeStyle = titleConfig.subNeon || '#a855f7';
+                    ctx.lineWidth = 1.4;
+                    ctx.shadowColor = titleConfig.subNeon || '#a855f7';
+                    ctx.shadowBlur = 20;
+                    ctx.strokeText(titleConfig.sub, tx, ty + mSize * 0.72);
+                    ctx.fillText(titleConfig.sub, tx, ty + mSize * 0.72);
+                }
+                ctx.restore();
+                for (let r = 0; r < rows; r++) {
+                    const items = heroes.slice(r * cols, (r + 1) * cols);
+                    const startX = (width - (items.length * cellW + (items.length - 1) * gapX)) / 2;
+                    const y = 180 + r * (cellH + gapY);
+                    for (let c = 0; c < items.length; c++) {
+                        const idx = r * cols + c, h = items[c], x = startX + c * (cellW + gapX), cx = x + cellW / 2;
+                        const color = h.defeated ? '#64748b' : h.color;
+
+                        // Câu nói (nếu bật)
+                        if (showQuotes) {
+                            const qText = h.defeated ? h.defeatedQuote : h.quote;
+                            ctx.save();
+                            roundRect(ctx, x + 6, y - 4, cellW - 12, 30, 10);
+                            ctx.fillStyle = 'rgba(2,6,23,0.92)'; ctx.fill();
+                            ctx.shadowColor = color; ctx.shadowBlur = 12;
+                            ctx.lineWidth = 1.6; ctx.strokeStyle = color; ctx.stroke();
+                            ctx.shadowBlur = 0;
+                            ctx.font = '700 10px sans-serif'; ctx.fillStyle = h.defeated ? '#94a3b8' : '#f8fafc';
+                            ctx.fillText(qText.length > 20 ? qText.slice(0, 19) + '…' : qText, cx, y + 14);
+                            ctx.restore();
+                        }
+
+                        // Ảnh hoặc bóng SVG mặc định (luôn hiển thị + phát sáng neon)
+                        const sprite = await loadImage(activeCustomSprites[idx]);
+                        ctx.save();
+                        if (h.defeated) {
+                            ctx.filter = 'grayscale(100%) brightness(0.45)';
+                        } else {
+                            const aura = ctx.createRadialGradient(cx, y + 83, 6, cx, y + 83, 46);
+                            aura.addColorStop(0, `${color}55`);
+                            aura.addColorStop(1, 'rgba(2,6,23,0)');
+                            ctx.fillStyle = aura;
+                            ctx.beginPath(); ctx.arc(cx, y + 83, 46, 0, Math.PI * 2); ctx.fill();
+                            ctx.shadowColor = color;
+                            ctx.shadowBlur = 18;
+                        }
+                        if (sprite) {
+                            ctx.drawImage(sprite, cx - 43, y + 40, 86, 86);
+                        } else {
+                            ctx.beginPath(); ctx.arc(cx, y + 83, 34, 0, Math.PI * 2);
+                            ctx.fillStyle = '#0f172a'; ctx.fill();
+                            ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+                            ctx.shadowBlur = 0;
+                            ctx.fillStyle = color; ctx.font = '900 18px sans-serif';
+                            ctx.fillText(`#${h.id}`, cx, y + 89);
+                        }
+                        ctx.restore();
+
+                        // Vết chém khi bại trận
+                        if (h.defeated) {
+                            ctx.save();
+                            ctx.strokeStyle = '#ff2e63'; ctx.lineWidth = 4;
+                            ctx.shadowColor = '#ff2e63'; ctx.shadowBlur = 12;
+                            ctx.beginPath(); ctx.moveTo(cx - 36, y + 118); ctx.lineTo(cx + 36, y + 48); ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        ctx.save();
+                        roundRect(ctx, x + 7, y + 134, cellW - 14, 22, 11); ctx.fillStyle = '#020617'; ctx.fill();
+                        ctx.shadowColor = color; ctx.shadowBlur = h.defeated ? 0 : 14;
+                        ctx.lineWidth = 1.8; ctx.strokeStyle = color; ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        ctx.font = '800 11px sans-serif'; ctx.fillStyle = h.defeated ? '#94a3b8' : h.color; ctx.fillText(h.name, cx, y + 149);
+                        ctx.restore();
+                    }
+                }
+                triggerCanvasDownload(canvas, `doi-hinh-${heroes.length}.png`, `Ảnh đội hình (${heroes.length} hào kiệt)`);
+                showToast('Đã xuất ảnh PNG đội hình!');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi xuất ảnh đội hình (có thể do ảnh ngoài bị chặn CORS).');
+            }
+        }
+
+        // Xuất ảnh 16:9 Bracket có kèm ảnh nhân vật sau tên
+        async function exportBracketImage16x9() {
+            showToast('Đang xuất ảnh sơ đồ 16:9 kèm neon & nhân vật...');
+            try {
+                const W = 1920, H = 1080;
+                const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Nền tối + ảnh nền (nếu có) + ánh sáng neon đa sắc
+                ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, W, H);
+                const bgImg = bgConfig.imageUrl ? await loadImage(bgConfig.imageUrl) : null;
+                if (bgImg) {
+                    ctx.save();
+                    if (bgConfig.blur) ctx.filter = `blur(${bgConfig.blur}px)`;
+                    const scale = Math.max(W / bgImg.width, H / bgImg.height);
+                    const dw = bgImg.width * scale, dh = bgImg.height * scale;
+                    ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                    ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.restore();
+                } else {
+                    const glowLeft = ctx.createRadialGradient(W * 0.2, H * 0.5, 20, W * 0.2, H * 0.5, W * 0.45);
+                    glowLeft.addColorStop(0, 'rgba(34, 211, 238, 0.16)');
+                    glowLeft.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                    ctx.fillStyle = glowLeft; ctx.fillRect(0, 0, W, H);
+
+                    const glowRight = ctx.createRadialGradient(W * 0.85, H * 0.5, 20, W * 0.85, H * 0.5, W * 0.42);
+                    glowRight.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
+                    glowRight.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                    ctx.fillStyle = glowRight; ctx.fillRect(0, 0, W, H);
+                }
+
+                // Tiêu đề neon
+                const mFont = titleConfig.mainFont || titleConfig.font || 'Be Vietnam Pro';
+                const mNeon = titleConfig.mainNeon || '#22d3ee';
+                ctx.save();
+                ctx.fillStyle = '#22d3ee'; ctx.font = '800 16px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('TOURNAMENT BRACKET', 60, 56);
+                ctx.font = `${titleConfig.mainItalic ? 'italic ' : ''}${titleConfig.mainBold ? '900' : '400'} 42px "${mFont}", sans-serif`;
+                ctx.fillStyle = titleConfig.mainColor || '#ffffff';
+                ctx.strokeStyle = mNeon; ctx.lineWidth = 1.6;
+                ctx.shadowColor = mNeon; ctx.shadowBlur = 22;
+                ctx.strokeText(titleConfig.main, 60, 106);
+                ctx.fillText(titleConfig.main, 60, 106);
+                ctx.restore();
+
+                const rounds = bracketState.rounds;
+                const totalCols = rounds.length + 1; // +1 cột Nhà Vô Địch
+                const gapX = totalCols > 5 ? 28 : 48;
+                const colW = Math.min(285, (W - 120 - gapX * (totalCols - 1)) / totalCols);
+                const startX = 60 + (W - 120 - (colW * totalCols + gapX * (totalCols - 1))) / 2;
+                const bodyY = 220, bodyH = H - 280;
+
+                const tierStyle = {
+                    regular: { border: '#38bdf8', glow: 'rgba(56,189,248,0.35)', bgTop: '#0f172a', bgBot: '#1e293b', headerBg: '#0f172a', headerText: '#7dd3fc' },
+                    quarter: { border: '#22d3ee', glow: 'rgba(34,211,238,0.55)', bgTop: '#082f49', bgBot: '#0f172a', headerBg: '#083344', headerText: '#67e8f9' },
+                    semi:    { border: '#c084fc', glow: 'rgba(192,132,252,0.65)', bgTop: '#3b0764', bgBot: '#0f172a', headerBg: '#2e1065', headerText: '#e9d5ff' },
+                    final:   { border: '#fbbf24', glow: 'rgba(251,191,36,0.75)', bgTop: '#78350f', bgBot: '#0f172a', headerBg: '#451a03', headerText: '#fde68a' }
+                };
+
+                const matchCenters = [];
+
+                for (let rIdx = 0; rIdx < rounds.length; rIdx++) {
+                    const matches = rounds[rIdx];
+                    const tier = getRoundTier(rIdx, rounds.length);
+                    const style = tierStyle[tier] || tierStyle.regular;
+                    const x = startX + rIdx * (colW + gapX);
+
+                    // Header vòng có neon riêng
+                    ctx.save();
+                    roundRect(ctx, x, 160, colW, 42, 10);
+                    ctx.fillStyle = style.headerBg; ctx.fill();
+                    ctx.shadowColor = style.border; ctx.shadowBlur = 14;
+                    ctx.strokeStyle = style.border; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = style.headerText; ctx.font = '800 14px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText(getRoundName(rIdx, rounds.length).toUpperCase(), x + colW / 2, 186);
+                    ctx.restore();
+
+                    const slotH = bodyH / matches.length;
+                    const cardH = Math.min(92, Math.max(58, slotH * 0.78));
+                    const centers = [];
+
+                    for (let mIdx = 0; mIdx < matches.length; mIdx++) {
+                        const m = matches[mIdx];
+                        const y = bodyY + slotH * mIdx + (slotH - cardH) / 2;
+                        const rowH = cardH / 2;
+                        centers.push(y + cardH / 2);
+
+                        // Vẽ đường nối nhánh từ vòng trước
+                        if (rIdx > 0 && matchCenters[rIdx - 1]) {
+                            const prevA = matchCenters[rIdx - 1][mIdx * 2];
+                            const prevB = matchCenters[rIdx - 1][mIdx * 2 + 1];
+                            const prevX = startX + (rIdx - 1) * (colW + gapX) + colW;
+                            const midX = prevX + gapX / 2;
+                            const cy = y + cardH / 2;
+
+                            ctx.save();
+                            ctx.strokeStyle = m.team1 || m.team2 ? style.border : 'rgba(100,116,139,0.5)';
+                            ctx.lineWidth = 2.2;
+                            if (m.team1 || m.team2) { ctx.shadowColor = style.border; ctx.shadowBlur = 8; }
+                            ctx.beginPath();
+                            ctx.moveTo(prevX, prevA); ctx.lineTo(midX, prevA);
+                            ctx.moveTo(prevX, prevB); ctx.lineTo(midX, prevB);
+                            ctx.moveTo(midX, prevA); ctx.lineTo(midX, prevB);
+                            ctx.moveTo(midX, cy); ctx.lineTo(x, cy);
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Thẻ trận đấu với gradient & neon theo từng vòng
+                        const grad = ctx.createLinearGradient(x, y, x, y + cardH);
+                        grad.addColorStop(0, style.bgTop);
+                        grad.addColorStop(1, style.bgBot);
+                        ctx.save();
+                        roundRect(ctx, x, y, colW, cardH, 12);
+                        ctx.fillStyle = grad; ctx.fill();
+                        ctx.shadowColor = style.glow; ctx.shadowBlur = tier === 'regular' ? 10 : 18;
+                        ctx.strokeStyle = style.border; ctx.lineWidth = tier === 'final' ? 2.6 : 2;
+                        ctx.stroke();
+                        ctx.restore();
+
+                        // Đường phân cách 2 hàng
+                        ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(x + 8, y + rowH); ctx.lineTo(x + colW - 8, y + rowH); ctx.stroke();
+
+                        for (const slot of [1, 2]) {
+                            const id = slot === 1 ? m.team1 : m.team2;
+                            const score = slot === 1 ? m.score1 : m.score2;
+                            const info = getHeroById(id);
+                            const ry = y + (slot === 2 ? rowH : 0);
+                            const hasWinner = m.winner === 1 || m.winner === 2;
+                            const isWinner = m.winner === slot;
+                            const isLoser = hasWinner && !isWinner && id !== 'BYE';
+
+                            if (info) {
+                                const hColor = isLoser ? '#64748b' : info.hero.color;
+                                ctx.save();
+                                if (isLoser) ctx.globalAlpha = 0.72;
+                                ctx.fillStyle = isWinner ? '#ffffff' : hColor;
+                                ctx.font = `${isWinner ? '800' : '700'} 14px "Be Vietnam Pro", sans-serif`;
+                                ctx.textAlign = 'left';
+                                ctx.fillText(info.hero.name, x + 12, ry + rowH / 2 + 5);
+
+                                if (score !== '' && score !== undefined) {
+                                    ctx.fillStyle = '#67e8f9';
+                                    ctx.textAlign = 'right';
+                                    ctx.fillText(String(score), x + colW - 52, ry + rowH / 2 + 5);
+                                }
+
+                                const img = await loadImage(info.sprite);
+                                if (img) {
+                                    const ax = x + colW - 42, ay = ry + (rowH - 28) / 2;
+                                    ctx.save();
+                                    if (isLoser) ctx.filter = 'grayscale(100%) brightness(0.5)';
+                                    else { ctx.shadowColor = hColor; ctx.shadowBlur = 10; }
+                                    roundRect(ctx, ax, ay, 28, 28, 6);
+                                    ctx.clip();
+                                    ctx.drawImage(img, ax, ay, 28, 28);
+                                    ctx.restore();
+                                }
+                                ctx.restore();
+
+                                // Nét gạch chém đôi người thua
+                                if (isLoser) {
+                                    ctx.save();
+                                    ctx.strokeStyle = '#ff2e63'; ctx.lineWidth = 3.5;
+                                    ctx.shadowColor = '#ff2e63'; ctx.shadowBlur = 10;
+                                    ctx.beginPath(); ctx.moveTo(x + 6, ry + rowH - 6); ctx.lineTo(x + colW - 6, ry + 6); ctx.stroke();
+                                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
+                                    ctx.beginPath(); ctx.moveTo(x + 8, ry + rowH - 7); ctx.lineTo(x + colW - 8, ry + 7); ctx.stroke();
+                                    ctx.restore();
+                                }
+                            } else {
+                                ctx.fillStyle = '#64748b'; ctx.font = '600 12px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'left';
+                                ctx.fillText(id === 'BYE' ? 'BYE' : 'TBD', x + 12, ry + rowH / 2 + 4);
+                            }
+                        }
+                    }
+                    matchCenters.push(centers);
+                }
+
+                // Cột Nhà Vô Địch
+                const champX = startX + rounds.length * (colW + gapX);
+                const champStyle = tierStyle.final;
+                ctx.save();
+                roundRect(ctx, champX, 160, colW, 42, 10);
+                ctx.fillStyle = champStyle.headerBg; ctx.fill();
+                ctx.shadowColor = champStyle.border; ctx.shadowBlur = 18;
+                ctx.strokeStyle = champStyle.border; ctx.lineWidth = 2.4; ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#fde047'; ctx.font = '900 14px "Be Vietnam Pro", sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('NHÀ VÔ ĐỊCH', champX + colW / 2, 186);
+                ctx.restore();
+
+                const champCardH = 220;
+                const champY = bodyY + (bodyH - champCardH) / 2;
+                const champInfo = getHeroById(bracketState.champion);
+
+                // Đường nối từ Chung kết sang Nhà Vô Địch
+                if (matchCenters.length > 0 && matchCenters[matchCenters.length - 1][0]) {
+                    const lastY = matchCenters[matchCenters.length - 1][0];
+                    const lastX = startX + (rounds.length - 1) * (colW + gapX) + colW;
+                    const champMidY = champY + champCardH / 2;
+                    ctx.save();
+                    ctx.strokeStyle = champInfo ? '#fbbf24' : 'rgba(251,191,36,0.45)';
+                    ctx.lineWidth = 2.8;
+                    if (champInfo) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 12; }
+                    ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(champX, champMidY); ctx.stroke();
+                    ctx.restore();
+                }
+
+                const cGrad = ctx.createLinearGradient(champX, champY, champX, champY + champCardH);
+                cGrad.addColorStop(0, '#78350f'); cGrad.addColorStop(1, '#0f172a');
+                ctx.save();
+                roundRect(ctx, champX, champY, colW, champCardH, 18);
+                ctx.fillStyle = cGrad; ctx.fill();
+                ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = champInfo ? 32 : 14;
+                ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.restore();
+
+                ctx.textAlign = 'center';
+                if (champInfo) {
+                    ctx.font = '38px sans-serif'; ctx.fillText('🏆', champX + colW / 2, champY + 56);
+                    const cImg = await loadImage(champInfo.sprite);
+                    if (cImg) {
+                        const imgSize = 76;
+                        const ix = champX + (colW - imgSize) / 2, iy = champY + 70;
+                        ctx.save();
+                        ctx.shadowColor = champInfo.hero.color; ctx.shadowBlur = 20;
+                        roundRect(ctx, ix, iy, imgSize, imgSize, 14);
+                        ctx.clip();
+                        ctx.drawImage(cImg, ix, iy, imgSize, imgSize);
+                        ctx.restore();
+                    }
+                    ctx.fillStyle = '#fde047'; ctx.font = '900 18px "Be Vietnam Pro", sans-serif';
+                    ctx.fillText(champInfo.hero.name, champX + colW / 2, champY + 178);
+                    ctx.fillStyle = '#fbbf24'; ctx.font = '700 11px "Be Vietnam Pro", sans-serif';
+                    ctx.fillText('QUÁN QUÂN GIẢI ĐẤU', champX + colW / 2, champY + 202);
+                } else {
+                    ctx.font = '40px sans-serif'; ctx.fillText('🏆', champX + colW / 2, champY + 95);
+                    ctx.fillStyle = '#94a3b8'; ctx.font = '700 14px "Be Vietnam Pro", sans-serif';
+                    ctx.fillText('Chưa có nhà vô địch', champX + colW / 2, champY + 138);
+                }
+
+                triggerCanvasDownload(canvas, 'so-do-hao-kiet-16x9.png', 'Sơ đồ Bracket 16:9 (1920×1080)');
+                showToast('Đã xuất ảnh Bracket 16:9 kèm neon & vết chém!');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi xuất ảnh 16:9.');
+            }
+        }
+
+        const STORAGE_KEY = 'hao_kiet_bracket_merged_v1';
+        const SPRITES_KEY = 'hao_kiet_bracket_sprites_v1';
+
+        function saveProgress(manual = false) {
+            const payload = {
+                playerCount,
+                heroes,
+                showQuotes,
+                layoutConfig,
+                titleConfig,
+                bgConfig: { preset: bgConfig.preset, blur: bgConfig.blur, imageUrl: null },
+                bracketState
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                try {
+                    localStorage.setItem(SPRITES_KEY, JSON.stringify(activeCustomSprites));
+                } catch (spriteErr) {
+                    // Ảnh cắt quá lớn cho localStorage: vẫn lưu xong phần đội hình, tiêu đề & bracket
+                    if (manual) {
+                        showToast('Đã lưu đội hình & bracket (ảnh tự cắt quá nặng nên chỉ giữ trong phiên hiện tại).');
+                        return;
+                    }
+                }
+                if (manual) showToast('Đã lưu tiến trình vào trình duyệt!');
+            } catch (e) {
+                if (manual) showToast('Không thể lưu tiến trình vào trình duyệt!');
+            }
+        }
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                if (Array.isArray(data.heroes) && data.heroes.length) heroes = data.heroes;
+                if (Array.isArray(data.activeCustomSprites)) activeCustomSprites = data.activeCustomSprites;
+                try {
+                    const rawSprites = localStorage.getItem(SPRITES_KEY);
+                    if (rawSprites) {
+                        const parsedSprites = JSON.parse(rawSprites);
+                        if (Array.isArray(parsedSprites)) activeCustomSprites = parsedSprites;
+                    }
+                } catch (_) {}
+                if (typeof data.showQuotes === 'boolean') showQuotes = data.showQuotes;
+                if (data.layoutConfig) layoutConfig = { ...layoutConfig, ...data.layoutConfig };
+                if (data.titleConfig) titleConfig = { ...titleConfig, ...data.titleConfig };
+                if (data.bgConfig) bgConfig = { ...bgConfig, ...data.bgConfig };
+                if (data.bracketState && Array.isArray(data.bracketState.rounds)) {
+                    bracketState = { ...bracketState, ...data.bracketState };
+                }
+                if (data.playerCount) playerCount = data.playerCount;
+
+                const mainEl = document.getElementById('stageMainTitle');
+                const subEl = document.getElementById('stageSubTitle');
+                const brTitleEl = document.getElementById('bracketDisplayTitle');
+                const quoteBtn = document.getElementById('btnToggleQuotes');
+                if (mainEl) {
+                    mainEl.textContent = titleConfig.main;
+                    mainEl.style.fontFamily = `'${titleConfig.font}', sans-serif`;
+                }
+                if (subEl) subEl.textContent = titleConfig.sub;
+                if (brTitleEl) brTitleEl.textContent = titleConfig.main;
+                renderTitleStyles();
+                if (quoteBtn) quoteBtn.textContent = showQuotes ? '💬 Ẩn câu nói' : '💬 Hiện câu nói';
+                return true;
+            } catch (e) {
+                console.warn('Không thể khôi phục tiến trình:', e);
+                return false;
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'pointer-events-none');
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0', 'pointer-events-none');
+            }, 2400);
+        }
+
+        window.onload = function () {
+            if (!loadProgress()) {
+                applyBgLayer();
+                setPlayerCount(16, false);
+                buildBracketFromHeroes(false);
+            } else {
+                applyBgLayer();
+                setPlayerCount(playerCount, true);
+                if (!bracketState.rounds.length) buildBracketFromHeroes(false);
+                showToast('Đã khôi phục tiến trình!');
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
